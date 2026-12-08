@@ -629,7 +629,7 @@ function sdBuild(table,mi){
  const shops=loc.map(d=>{const o={};act.forEach(df=>{const v=pick(d,df);if(v[0]||v[1])o[df.key]=v});const fs=get(d,'FINAL END SCORE');return[d['Shop Name'],d['Channel'],d['STR Region']||d['Region'],d['Area Manager'],nr(d['GA T']),nr(d['GA A']),nr(d['GA Proj']),nr(d['Postpaid T']),nr(d['Postpaid A']),nr(d['Control T']),nr(d['Control A']),String(d['Code']||''),'','',o,typeof fs==='number'&&isFinite(fs)?Math.round(fs*1000)/1000:null]});
  const ag=table('Agents').filter(d=>d['Agent Name']);const ah={};if(ag.length)Object.keys(ag[0]).concat(Object.keys(ag[ag.length-1])).forEach(k=>ah[nm(k)]=k);
  const agets=(d,n)=>{const k=ah[nm(n)];return k==null?undefined:d[k]};
- const agents=[];ag.forEach(d=>{const o={};let any=false;act.forEach(df=>{const T=agets(d,df.base+' T'),A=agets(d,df.base+' A');const t=typeof T==='number'?r1(T):null,a=typeof A==='number'?r1(A):null;if(t||a){o[df.key]=[t,a];any=true}});if(any)agents.push([d['Agent Name'],d['Shop Name'],nr(d['GA T']),nr(d['GA A']),o,String(d['Agent Title']||'')])});
+ const nkS=v=>String(v||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,''),shMap={};shops.forEach(x=>{shMap[nkS(x[0])]=x[0]});const agents=[];ag.forEach(d=>{const o={};let any=false;act.forEach(df=>{const T=agets(d,df.base+' T'),A=agets(d,df.base+' A');const t=typeof T==='number'?r1(T):null,a=typeof A==='number'?r1(A):null;if(t||a){o[df.key]=[t,a];any=true}});if(any)agents.push([d['Agent Name'],shMap[nkS(d['Shop Name'])]||d['Shop Name'],nr(d['GA T']),nr(d['GA A']),o,String(d['Agent Title']||'')])});
  const dg=table('Daily GA').filter(d=>d['Shop Name']),dayKeys=dg.length?Object.keys(dg[0]).filter(k=>/^\d+$/.test(k)):[];const daily={};let asOf=0;
  dg.forEach(d=>{daily[d['Shop Name']]=dayKeys.map(k=>Number(d[k])||0);dayKeys.forEach((k,i)=>{if(Number(d[k])&&i+1>asOf)asOf=i+1})});
  return{month:mi,asOf,kpis:act.map(df=>[df.key,df.name,df.g]),shops,agents,daily}}
@@ -852,7 +852,7 @@ function ssBuild(){
  const dim=plDays().dim,nD=SD.asOf||0,V=x=>x||[null,null,null];
  const pjP=v=>v[0]>0?((v[2]!=null?v[2]:(v[1]||0))/v[0]*100):null,acP=v=>v[0]>0?(v[1]||0)/v[0]*100:null;
  const rank=(k,fn,list)=>{const rows=list.map(x=>({n:x.name,p:fn(V(x.v[k]))})).filter(r=>r.p!=null).sort((a,b)=>b.p-a.p),i=rows.findIndex(r=>r.n===s.name);return i<0?null:{r:i+1,of:rows.length}};
- const sameAm=all.filter(x=>x.am===s.am),ag=(SD.agents||[]).filter(a=>a[1]===s.name);
+ const sameAm=all.filter(x=>x.am===s.am),nk=v=>String(v||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,''),ag=(SD.agents||[]).filter(a=>nk(a[1])===nk(s.name));
  const ga=V(s.v.ga),hasGa=ga[0]>0,pGa=pjP(ga),aGa=acP(ga),rA=rank('ga',pjP,all),rM=rank('ga',pjP,sameAm);
  const cell=(l,v)=>'<td style="width:25%;vertical-align:top"><div class="muted" style="font-size:10.5px">'+l+'</div><b>'+plEsc(v||'—')+'</b></td>';
  const info='<table style="margin-top:12px"><tr>'+cell('القناة',s.ch)+cell('مدير المنطقة',s.am)+cell('مدير الفرع',s.bm)+cell('المنطقة',s.region)+'</tr><tr>'+cell('عدد المندوبين',String(ag.length))+cell('بيانات حتى يوم',nD+' من '+dim)+'<td></td><td></td></tr></table>';
