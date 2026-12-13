@@ -371,7 +371,20 @@ function renderFullBoard(){
  const html='<div class="card" id="fullBoard" style="margin-bottom:14px"><h3>الشيك ليست الكاملة (زيارات مديري المناطق) — اليوم ('+vs.length+')</h3><p class="muted">يملأها مدير المنطقة أثناء زيارة الفرع. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>مدير المنطقة</th><th>الوقت</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
  const mb=$('miniBoard');if(mb)mb.insertAdjacentHTML('afterend',html);else host.insertAdjacentHTML('afterbegin',html);
  try{if(LANG==='en')trTree($('fullBoard'))}catch(_){}}
-{const __rd=refreshDashboard;refreshDashboard=function(){const r=__rd.apply(this,arguments);try{renderFullBoard()}catch(_){}return r}}
+function renderOpenBanner(){
+ let b=$('openAttBanner');
+ if(!ME||!TOKEN){if(b)b.remove();return}
+ const mine=(SRV.attendance||[]).filter(x=>x.name===ME.employeeName&&x.time).sort((a,c)=>c.time.localeCompare(a.time)),last=mine[0];
+ const hrs=last?(Date.now()-new Date(last.time).getTime())/36e5:0,need=(ME.isAdmin===true||/area manager/i.test(ME.role||''))?2:8;
+ if(!last||last.type!=='حضور'||hrs<need||hrs>16){if(b)b.remove();return}
+ const en=isEnLang(),t=new Date(last.time).toLocaleTimeString(en?'en-GB':'ar-EG',{hour:'2-digit',minute:'2-digit'});
+ const msg=en?'⚠️ Don\'t forget to check out — you are still checked in at '+last.branch+' since '+t:'⚠️ متنساش تسجل انصراف — حضورك لسه مفتوح في '+last.branch+' من الساعة '+t;
+ const btn=en?'Check out':'تسجيل الانصراف';
+ const h='<span>'+esc(msg)+'</span><button type="button" style="background:#fff;color:#c62828;border:0;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer;font-family:inherit" onclick="var t=document.querySelector(\'[data-tab=attendance]\');if(t)t.click();window.scrollTo(0,0)">'+btn+'</button>';
+ if(!b){b=document.createElement('div');b.id='openAttBanner';b.style.cssText='position:sticky;top:0;z-index:9999;background:#df4545;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:800;font-size:14px;line-height:1.6;box-shadow:0 2px 10px rgba(0,0,0,.25)';document.body.insertAdjacentElement('afterbegin',b)}
+ b.innerHTML=h}
+{const __rd=refreshDashboard;refreshDashboard=function(){const r=__rd.apply(this,arguments);try{renderFullBoard()}catch(_){}try{renderOpenBanner()}catch(_){}return r}}
+setInterval(()=>{try{renderOpenBanner()}catch(_){}},300000);
 async function startApp(){
  $('loginGate').style.display='none';setTimeout(()=>{try{loadSalesDash();loadActDash()}catch(_){}},0)
  $('lgMsg').textContent='';
