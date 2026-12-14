@@ -354,23 +354,51 @@ function applyRoleChecklist(){
  if(IS_BM()){DATA.checklist=MINI;buildChecklist();
   const h=document.querySelector('#visit h2');if(h)h.textContent='شيك ليست مدير الفرع (مرة واحدة في اليوم)';
   const st=$('visitMsg');if(st)st.textContent='قيّم كل بند: سيئة أو جيدة أو NA. عند اختيار سيئة، اكتب الملاحظة. تتسجل مرة واحدة في اليوم لكل فرع.'}}
+var BRD={from:'',to:''},BRD_CACHE={},BRD_TOK=0;
+function brdDK(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function brdToday(){return brdDK(new Date())}
+function brdIsToday(){return (!BRD.from||BRD.from===brdToday())&&(!BRD.to||BRD.to===brdToday())}
+function brdPlace(html,afterId){const host=$('visit');if(!host)return;const f=$('brdFilter'),prev=afterId&&$(afterId);const t=prev||f;if(t)t.insertAdjacentHTML('afterend',html);else host.insertAdjacentHTML('afterbegin',html)}
+function brdFilter(){
+ if(!ME||!IS_AM()){const o=$('brdFilter');if(o)o.remove();return}
+ if($('brdFilter'))return;const host=$('visit');if(!host)return;const en=isEnLang(),t=brdToday();
+ host.insertAdjacentHTML('afterbegin','<div class="card" id="brdFilter" style="margin-bottom:14px"><h3>'+(en?'Checklist boards — period':'عرض الشيك ليست حسب الفترة')+'</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0;min-width:150px"><label>'+(en?'From':'من')+'</label><input type="date" id="brdFrom" value="'+t+'" max="'+t+'"></div><div class="field" style="margin:0;min-width:150px"><label>'+(en?'To':'إلى')+'</label><input type="date" id="brdTo" value="'+t+'" max="'+t+'"></div><button class="primary" type="button" onclick="brdApply()">'+(en?'Show':'عرض')+'</button><button type="button" onclick="brdApply(1)">'+(en?'Today':'اليوم')+'</button></div><div id="brdMsg" class="status" style="display:none;margin-top:8px"></div></div>')}
+function brdApply(reset){
+ const t=brdToday();if(reset){$('brdFrom').value=t;$('brdTo').value=t}
+ const f=$('brdFrom').value||t,e=$('brdTo').value||t,m=$('brdMsg');
+ if(f>e){m.style.display='';m.className='status bad';m.textContent=isEnLang()?'Start date is after end date':'تاريخ البداية بعد تاريخ النهاية';return}
+ if((new Date(e)-new Date(f))/864e5>92){m.style.display='';m.className='status bad';m.textContent=isEnLang()?'Maximum period is 92 days':'أقصى فترة 92 يوم';return}
+ m.style.display='none';BRD.from=f;BRD.to=e;loadMiniBoard();renderFullBoard()}
 async function loadMiniBoard(){
  const old=$('miniBoard');if(old)old.remove();
- if(!IS_AM())return;
- try{const r=await retailApi('getMiniToday');
-  const rows=r.rows.map(x=>'<tr><td>'+esc(x.branchName)+'</td><td>'+(x.done?'<b style="color:var(--green)">تم</b>':'<b style="color:var(--red)">لم يُسجَّل</b>')+'</td><td class="score">'+(x.done?x.percent+'%':'—')+'</td><td style="white-space:normal;min-width:200px">'+(x.issues.length?x.issues.map(i=>esc(i.item)+(i.note?' ('+esc(i.note)+')':'')+(i.photo?' <a href="#" onclick="viewPhoto(\''+esc(i.photo)+'\');return false" style="text-decoration:none">📷</a>':'')).join('، '):(x.done?'—':''))+'</td></tr>').join('')||'<tr><td colspan="4">لا توجد فروع</td></tr>';
-  $('visit').insertAdjacentHTML('afterbegin','<div class="card" id="miniBoard" style="margin-bottom:14px"><h3>الشيك ليست اليومية لفروعك — اليوم ('+r.done+' / '+r.total+')</h3><p class="muted">يملأها مدير كل فرع. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>الحالة</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>');try{renderFullBoard()}catch(_){}}
- catch(e){}}
-function renderFullBoard(){
- const old=$('fullBoard');if(old)old.remove();
- if(!ME||!IS_ADMIN())return;const host=$('visit');if(!host)return;
- const n=new Date(),same=t=>{const d=new Date(t);return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()};
- const vs=(SRV.visits||[]).filter(v=>v.time&&same(v.time));
- const rows=vs.map(v=>{const bad=(v.ratings||[]).filter(r=>r.rating==='سيئة');
-  return '<tr><td>'+esc(v.branch)+'</td><td>'+esc(v.visitor)+'</td><td>'+new Date(v.time).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</td><td class="score">'+(v.percent!=null?v.percent+'%':'—')+'</td><td style="white-space:normal;min-width:200px">'+(bad.length?bad.map(i=>esc(i.item)+(i.note?' ('+esc(i.note)+')':'')).join('، '):'—')+'</td></tr>'}).join('')||'<tr><td colspan="5">لا توجد زيارات كاملة اليوم</td></tr>';
- const html='<div class="card" id="fullBoard" style="margin-bottom:14px"><h3>الشيك ليست الكاملة (زيارات مديري المناطق) — اليوم ('+vs.length+')</h3><p class="muted">يملأها مدير المنطقة أثناء زيارة الفرع. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>مدير المنطقة</th><th>الوقت</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
- const mb=$('miniBoard');if(mb)mb.insertAdjacentHTML('afterend',html);else host.insertAdjacentHTML('afterbegin',html);
- try{if(LANG==='en')trTree($('fullBoard'))}catch(_){}}
+ if(!IS_AM())return;brdFilter();
+ try{const tok=++BRD_TOK,rng=!brdIsToday(),r=await retailApi('getMiniToday',rng?{from:BRD.from,to:BRD.to}:{});if(tok!==BRD_TOK)return;const o2=$('miniBoard');if(o2)o2.remove();
+  const bads=x=>x.issues.length?x.issues.map(i=>esc(i.item)+(i.note?' ('+esc(i.note)+')':'')+(i.photo?' <a href="#" onclick="viewPhoto(\''+esc(i.photo)+'\');return false" style="text-decoration:none">📷</a>':'')).join('، '):'—';
+  if(r.range){
+   const rows=r.rows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.branchName)+'</td><td>'+esc(x.manager)+'</td><td class="score">'+x.percent+'%</td><td style="white-space:normal;min-width:200px">'+bads(x)+'</td></tr>').join('')||'<tr><td colspan="5">لا توجد شيك ليست مصغرة في الفترة دي</td></tr>';
+   brdPlace('<div class="card" id="miniBoard" style="margin-bottom:14px"><h3>الشيك ليست المصغرة (مديرو الفروع) — من '+esc(r.from)+' إلى '+esc(r.to)+' ('+r.count+')</h3><p class="muted">يملأها مدير كل فرع مرة في اليوم. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفرع</th><th>مدير الفرع</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>')}
+  else{
+   const rows=r.rows.map(x=>'<tr><td>'+esc(x.branchName)+'</td><td>'+(x.done?'<b style="color:var(--green)">تم</b>':'<b style="color:var(--red)">لم يُسجَّل</b>')+'</td><td class="score">'+(x.done?x.percent+'%':'—')+'</td><td style="white-space:normal;min-width:200px">'+(x.done?bads(x):'')+'</td></tr>').join('')||'<tr><td colspan="4">لا توجد فروع</td></tr>';
+   brdPlace('<div class="card" id="miniBoard" style="margin-bottom:14px"><h3>الشيك ليست اليومية لفروعك — اليوم ('+r.done+' / '+r.total+')</h3><p class="muted">يملأها مدير كل فرع. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>الحالة</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>')}
+  try{if(isEnLang())trTree($('miniBoard'))}catch(_){}
+  try{renderFullBoard()}catch(_){}}
+ catch(e){const m=$('brdMsg');if(m&&!brdIsToday()){m.style.display='';m.className='status bad';m.textContent=e.message||'خطأ'}}}
+async function renderFullBoard(){
+ if(!ME||!IS_ADMIN()){const o=$('fullBoard');if(o)o.remove();return}
+ const f=BRD.from||brdToday(),e=BRD.to||brdToday(),mk=d=>d.slice(0,7),cur=(()=>{try{return monthData()}catch(_){return ''}})();
+ let vs=[],months=[],x=new Date(f+'T00:00:00');
+ while(brdDK(x)<=e&&months.length<5){const m=brdDK(x).slice(0,7);if(!months.includes(m))months.push(m);x=new Date(x.getFullYear(),x.getMonth()+1,1)}
+ if(!months.includes(mk(e)))months.push(mk(e));
+ for(const m of months){
+  if(m===cur){vs=vs.concat(SRV.visits||[])}
+  else{try{if(!BRD_CACHE[m])BRD_CACHE[m]=(await retailApi('getReport',{month:m})).visits||[];vs=vs.concat(BRD_CACHE[m])}catch(_){}}}
+ const old=$('fullBoard');if(old)old.remove();if(!ME||!IS_ADMIN())return;
+ vs=vs.filter(v=>v.time&&brdDK(v.time)>=f&&brdDK(v.time)<=e).sort((a,b)=>b.time.localeCompare(a.time));
+ const single=f===e,rows=vs.map(v=>{const bad=(v.ratings||[]).filter(r=>r.rating==='سيئة'),d=new Date(v.time);
+  return '<tr><td>'+esc(v.branch)+'</td><td>'+esc(v.visitor)+'</td><td>'+(single?'':brdDK(v.time)+' ')+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</td><td class="score">'+(v.percent!=null?v.percent+'%':'—')+'</td><td style="white-space:normal;min-width:200px">'+(bad.length?bad.map(i=>esc(i.item)+(i.note?' ('+esc(i.note)+')':'')).join('، '):'—')+'</td></tr>'}).join('')||'<tr><td colspan="5">لا توجد زيارات كاملة في الفترة دي</td></tr>';
+ const when=single&&f===brdToday()?'اليوم':(single?esc(f):'من '+esc(f)+' إلى '+esc(e));
+ brdPlace('<div class="card" id="fullBoard" style="margin-bottom:14px"><h3>الشيك ليست الكاملة (زيارات مديري المناطق) — '+when+' ('+vs.length+')</h3><p class="muted">يملأها مدير المنطقة أثناء زيارة الفرع. عرض فقط.</p><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>مدير المنطقة</th><th>الوقت</th><th>النسبة</th><th>البنود السيئة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>','miniBoard');
+ try{if(isEnLang())trTree($('fullBoard'))}catch(_){}}
 function renderOpenBanner(){
  let b=$('openAttBanner');
  if(!ME||!TOKEN){if(b)b.remove();return}
