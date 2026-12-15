@@ -582,40 +582,41 @@ async function exportFullXl(btn){const L=(a,e)=>isEnLang()?e:a,old=btn&&btn.text
   const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'ar'));
   if(!names.length)throw new Error(L('لا توجد فروع','No branches'));
   const wb=new ExcelJS.Workbook();wb.creator='Aptelecom Retail';
-  const ws=wb.addWorksheet(L('الشيك ليست','Checklist'),{views:[{rightToLeft:true,showGridLines:false,state:'frozen',xSplit:1,ySplit:7}]});
-  const cols=[],sumRows=[],badList=[];
+  const sumRows=[],badList=[],blocks=[];
   names.forEach(nm=>{
-   const brs=groups[nm].slice().sort((x,y)=>x.branchName.localeCompare(y.branchName,'ar')),vis=[];
-   brs.forEach(b=>{const vs=byB[b.branchId]||[];vs.forEach(v=>{vis.push({b,v});cols.push({am:nm,b,v})});if(!vs.length)cols.push({am:nm,b,v:null})});
+   const brs=groups[nm].slice().sort((x,y)=>x.branchName.localeCompare(y.branchName,'ar')),vis=[],un=[];
+   brs.forEach(b=>{const vs=byB[b.branchId]||[];vs.forEach(v=>vis.push({b,v}));if(!vs.length)un.push({b,v:null})});
+   vis.sort((x,y)=>(x.v.date+x.v.time).localeCompare(y.v.date+y.v.time)||x.b.branchName.localeCompare(y.b.branchName,'ar'));
    const seen=brs.filter(b=>byB[b.branchId]).length,avg=vis.length?Math.round(vis.reduce((n,x)=>n+x.v.percent,0)/vis.length):null,bad=vis.reduce((n,x)=>n+x.v.bad,0);
    vis.forEach(({b,v})=>items.forEach(it=>{if((v.answers||{})[it.key]==='سيئة')badList.push([nm,b.branchName,D(v.date),it.section,it.label])}));
-   sumRows.push([nm,brs.length,seen,brs.length-seen,vis.length,avg===null?'—':avg,bad])});
-  const NC=cols.length,LC=1+NC;
-  ws.getColumn(1).width=52;for(let c=2;c<=LC;c++)ws.getColumn(c).width=12;
-  const band=(r,txt,sz,col,h)=>{ws.getRow(r).height=h;for(let c=1;c<=LC;c++)ws.getCell(r,c).fill=fl(BK);const c0=ws.getCell(r,1);c0.value=txt;c0.font={name:FN,size:sz,bold:true,color:{argb:col}};c0.alignment={horizontal:'right',vertical:'middle',readingOrder:'rtl'};if(LC>1)ws.mergeCells(r,1,r,Math.min(LC,8))};
-  band(1,L('الشيك ليست الكاملة — كل مديري المناطق وفروعهم','Full checklist — all area managers and branches'),15,'FFFFFFFF',30);
-  band(2,L('الفترة: من ','Period: from ')+f+L(' إلى ',' to ')+t+'   •   '+L('✓ جيدة   ✗ سيئة   NA غير منطبق','✓ good  ✗ bad  NA n/a'),10,'FFFFB066',22);
-  const lab=(r,txt)=>{const c=ws.getCell(r,1);c.value=txt;c.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.fill=fl(DG);c.alignment={horizontal:'right',vertical:'middle',readingOrder:'rtl'};c.border=box;ws.getRow(r).height=r===5?30:22};
-  lab(3,L('مدير المنطقة','Area manager'));lab(4,L('الفرع','Branch'));lab(5,L('مدير الفرع','Branch manager'));lab(6,L('التاريخ','Date'));lab(7,L('النسبة %','%'));
-  let i0=0;while(i0<NC){let j0=i0;while(j0+1<NC&&cols[j0+1].am===cols[i0].am)j0++;const c=ws.getCell(3,2+i0);c.value=cols[i0].am;if(j0>i0)ws.mergeCells(3,2+i0,3,2+j0);c.font={name:FN,size:10,bold:true,color:{argb:'FF7A3B00'}};c.alignment=ctr;for(let k=i0;k<=j0;k++){ws.getCell(3,2+k).fill=fl('FFFFE3C7');ws.getCell(3,2+k).border=box}i0=j0+1}
-  cols.forEach((x,k)=>{const c=2+k,v=x.v,un=!v,st=(r,val,font,fill)=>{const z=ws.getCell(r,c);z.value=val;z.font=font;z.alignment=ctr;z.border=box;if(fill)z.fill=fl(fill)};
-   st(4,x.b.branchName,{name:FN,size:10,bold:true,color:{argb:un?'FF777777':'FF222222'}},un?GY:null);
-   st(5,x.b.branchManager||'—',{name:FN,size:9,color:{argb:un?'FF777777':'FF444444'}},un?GY:null);
-   if(un){st(6,L('لم يُزَر','Not visited'),{name:FN,size:9,color:{argb:'FF777777'}},GY);st(7,'-',{name:FN,size:10,color:{argb:'FF777777'}},GY)}
-   else{st(6,D(v.date),{name:FN,size:10,color:{argb:'FF222222'}});ws.getCell(6,c).numFmt='dd/mm/yyyy';const q=pc(v.percent);st(7,v.percent,{name:FN,size:11,bold:true,color:{argb:q[1]}},q[0])}});
-  let r=8,prev=null;
-  items.forEach((it,idx)=>{
-   if(it.section!==prev){prev=it.section;const h=ws.getCell(r,1);h.value=it.section;h.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};h.alignment={horizontal:'right',vertical:'middle',readingOrder:'rtl'};if(LC>1)ws.mergeCells(r,1,r,LC);for(let c=1;c<=LC;c++)ws.getCell(r,c).fill=fl('FF3A3A3A');ws.getRow(r).height=20;r++}
-   const lc=ws.getCell(r,1);lc.value=it.label;lc.font={name:FN,size:9,color:{argb:'FF222222'}};lc.alignment={horizontal:'right',vertical:'middle',readingOrder:'rtl',wrapText:true};lc.border=box;
-   cols.forEach((x,k)=>{const c=ws.getCell(r,2+k);c.border=box;c.alignment=ctr;const a=x.v&&(x.v.answers||{})[it.key];
-    if(!x.v){c.fill=fl(GY)}
-    else if(a==='جيدة'){c.value='✓';c.fill=fl(GR);c.font={name:FN,size:10,bold:true,color:{argb:'FF1B5E20'}}}
-    else if(a==='سيئة'){c.value='✗';c.fill=fl(RD);c.font={name:FN,size:10,bold:true,color:{argb:'FF9B1C1C'}}}
-    else if(a){c.value='NA';c.fill=fl(GY);c.font={name:FN,size:8,color:{argb:'FF777777'}}}
-    else{c.fill=fl('FFF7F7F7')}});
-   ws.getRow(r).height=24;r++});
-  {const c0=ws.getCell(r,1);c0.value=L('غير مطابق','Bad items');c0.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c0.fill=fl(DG);c0.alignment={horizontal:'right',vertical:'middle',readingOrder:'rtl'};
-   cols.forEach((x,k)=>{const c=ws.getCell(r,2+k);c.value=x.v?x.v.bad:'-';c.font={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.fill=fl(DG);c.alignment=ctr});ws.getRow(r).height=22}
+   sumRows.push([nm,brs.length,seen,brs.length-seen,vis.length,avg===null?'—':avg,bad]);blocks.push({nm,cols:vis.concat(un)})});
+  const WN=new Set(),sn=nm=>{const b=String(nm).replace(/[\\\/\?\*\[\]:]/g,' ').trim().slice(0,28)||'AM';let n=b,i=2;while(WN.has(n.toLowerCase()))n=b.slice(0,26)+'_'+(i++);WN.add(n.toLowerCase());return n};
+  const mkSheet=(title,ys)=>{const w=wb.addWorksheet(title,{views:[{rightToLeft:false,showGridLines:false,state:'frozen',xSplit:3,ySplit:ys}]});w.getColumn(1).width=22;w.getColumn(2).width=30;w.getColumn(3).width=48;
+   w.getRow(1).height=26;for(let c=1;c<=8;c++)w.getCell(1,c).fill=fl(BK);const t=w.getCell(1,1);t.value=L('الشيك ليست الكاملة — الفترة: من ','Full checklist — period: from ')+f+L(' إلى ',' to ')+t0;t.font={name:FN,size:13,bold:true,color:{argb:'FFFFFFFF'}};t.alignment={horizontal:'left',vertical:'middle'};w.mergeCells(1,1,1,8);return w};
+  const t0=t;
+  const block=(w,blk,r0)=>{const cols=blk.cols,N=cols.length;for(let c=4;c<=3+N;c++)w.getColumn(c).width=13;
+   const st=(r,c,val,font,fill)=>{const z=w.getCell(r,c);z.value=val;z.font=font;z.alignment=ctr;z.border=box;if(fill)z.fill=fl(fill);return z};
+   const H={name:FN,size:10,bold:true,color:{argb:'FFFFFFFF'}};
+   st(r0,1,L('مدير المنطقة','Area manager'),H,DG);st(r0,2,null,H,DG);st(r0,3,null,H,DG);st(r0+1,1,null,H,DG);st(r0+1,2,null,H,DG);st(r0+1,3,null,H,DG);st(r0+2,1,null,H,DG);st(r0+2,2,null,H,DG);
+   const pl=st(r0+2,3,L('النسبة %','%'),H,DG);pl.alignment={horizontal:'left',vertical:'middle'};
+   cols.forEach((x,k)=>{const c=4+k,v=x.v,gy=!v;
+    st(r0,c,x.b.branchName,{name:FN,size:10,bold:true,color:{argb:gy?'FF777777':'FFFFFFFF'}},gy?GY:DG);
+    if(gy){st(r0+1,c,L('لم يُزَر','Not visited'),{name:FN,size:9,color:{argb:'FF777777'}},GY);st(r0+2,c,'-',{name:FN,size:10,color:{argb:'FF777777'}},GY)}
+    else{const d=st(r0+1,c,D(v.date),{name:FN,size:9,color:{argb:'FFFFFFFF'}},DG);d.numFmt='dd/mm/yyyy';const q=pc(v.percent);st(r0+2,c,v.percent,{name:FN,size:11,bold:true,color:{argb:q[1]}},q[0])}});
+   w.getRow(r0).height=24;
+   items.forEach((it,i)=>{const r=r0+3+i;
+    st(r,1,blk.nm,{name:FN,size:9,color:{argb:'FF222222'}});
+    const sc=st(r,2,it.sec,{name:FN,size:9,color:{argb:'FF555555'}});sc.alignment={horizontal:'left',vertical:'middle',wrapText:true};
+    const lc=st(r,3,it.label,{name:FN,size:9,color:{argb:'FF222222'}});lc.alignment={horizontal:'left',vertical:'middle',wrapText:true};
+    cols.forEach((x,k)=>{const a=x.v&&(x.v.answers||{})[it.key],c=4+k;
+     if(!x.v)st(r,c,null,{name:FN,size:9},GY);
+     else if(a==='جيدة')st(r,c,'جيدة',{name:FN,size:9,bold:true,color:{argb:'FF1B5E20'}},GR);
+     else if(a==='سيئة')st(r,c,'سيئة',{name:FN,size:9,bold:true,color:{argb:'FF9B1C1C'}},RD);
+     else if(a)st(r,c,'NA',{name:FN,size:8,color:{argb:'FF777777'}},GY);
+     else st(r,c,null,{name:FN,size:9},'FFF7F7F7')});
+    w.getRow(r).height=22});
+   return r0+3+items.length+2};
+  const ws=mkSheet(L('الكل','All'),0);let r=3;blocks.forEach(blk=>{r=block(ws,blk,r)});
   const sw=wb.addWorksheet(L('الملخص','Summary'),{views:[{rightToLeft:true,showGridLines:false}]});
   [24,12,12,12,12,14,12].forEach((w,i)=>sw.getColumn(i+1).width=w);
   const sh=[L('مدير المنطقة','Area manager'),L('عدد الفروع','Branches'),L('اتزار','Visited'),L('لم يُزَر','Not visited'),L('عدد الزيارات','Visits'),L('متوسط النسبة %','Avg %'),L('بنود غير مطابقة','Bad items')];
@@ -628,6 +629,7 @@ async function exportFullXl(btn){const L=(a,e)=>isEnLang()?e:a,old=btn&&btn.text
   [L('مدير المنطقة','Area manager'),L('الفرع','Branch'),L('التاريخ','Date'),L('القسم','Section'),L('البند','Item')].forEach((h,i)=>{const c=bw.getCell(1,i+1);c.value=h;c.font={name:FN,size:11,bold:true,color:{argb:'FFFFFFFF'}};c.fill=fl(DG);c.alignment=ctr;c.border=box});bw.getRow(1).height=26;
   badList.forEach((row,k)=>{row.forEach((v,i)=>{const c=bw.getCell(k+2,i+1);c.value=v;if(i===2)c.numFmt='dd/mm/yyyy';c.font={name:FN,size:10,color:{argb:'FF222222'}};c.alignment=ctr;c.border=box})});
   bw.autoFilter={from:{row:1,column:1},to:{row:1,column:5}};
+  blocks.forEach(blk=>{const w=mkSheet(sn(blk.nm),4);block(w,blk,2)});
   const buf=await wb.xlsx.writeBuffer(),al=document.createElement('a');al.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));al.download='Aptelecom-Full-Checklist-'+f+'_to_'+t+'.xlsx';document.body.appendChild(al);al.click();al.remove();setTimeout(()=>URL.revokeObjectURL(al.href),2000);
   rpMsg(L('تم تحميل الملف ✔','File downloaded ✔'),'good');
  }catch(e){rpMsg((e&&e.message)||String(e),'bad')}finally{if(btn){btn.disabled=false;btn.textContent=old}}}
