@@ -150,7 +150,7 @@ html[dir="ltr"] th,html[dir="ltr"] td{text-align:left}html[dir="ltr"] body{direc
 <section id="attendance" class="panel"><div class="card"><h2>الحضور والانصراف بالموقع</h2><p class="muted">اختار اسمك والفرع اللي موجود فيه، وبعدها سجل الحركة. التسجيل هيكون مسموح فقط داخل نطاق 100 متر من إحداثيات الفرع بعد إضافتها.</p><div class="row"><div class="field"><label>اسم الموظف</label><input id="attName" placeholder="اسم مدير المنطقة / مدير الفرع" autocomplete="name"></div><div class="field"><label>الوظيفة</label><select id="attRole"><option>Area Manager</option><option>Branch Manager</option></select></div></div><div class="row"><div class="field"><label>الفرع الموجود فيه</label><select id="attBranch"><option value="">اختار الفرع</option></select></div><div class="field"><label>نوع الحركة</label><select id="attType"><option value="حضور">حضور</option><option value="انصراف">انصراف</option></select></div></div><div id="attBranchInfo" class="status">اختار الفرع لعرض بياناته.</div><button class="primary" id="attSubmit" onclick="recordAttendance()">تحديد موقعي وتسجيل الحركة</button><div id="attMsg" class="status">مطلوب تفعيل GPS بدقة مناسبة. الحد الأقصى للمسافة 100 متر ودقة الموقع 30 متر.</div></div><div class="card" style="margin-top:14px"><h3>آخر الحركات</h3><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th>الفرع</th><th>الحركة</th><th>التاريخ</th><th>الموقع / المسافة</th></tr></thead><tbody id="attRows"></tbody></table></div></div></section>
 <section id="visit" class="panel"><div class="card"><h2>زيارة فرع وتقييم التشغيل</h2><div class="row"><div class="field"><label>اسم مدير المنطقة</label><input id="visitor" placeholder="اسم المسؤول"></div><div class="field"><label>الفرع</label><select id="branchSelect"><option value="">اختار الفرع</option></select></div></div><div class="row"><div class="field"><label>اسم المسؤول الموجود بالفرع</label><input id="shiftIn" placeholder="اسم مدير / مسؤول الفرع"></div><div class="field"><label>ملاحظات عامة</label><input id="visitNote" placeholder="ملاحظات الزيارة"></div></div><button class="secondary" onclick="captureVisitLocation()">تحديد موقعي للزيارة</button><span id="visitLoc" class="muted">لم يتم تحديد الموقع بعد</span><div id="checkSummary" class="check-summary"></div><div id="checklist"></div><div class="row savebar" style="justify-content:space-between;margin-top:18px"><div><b id="scoreText">0 / 0</b><div class="muted">نسبة استكمال الشيك ليست</div></div><button class="primary" onclick="saveVisit()">حفظ الزيارة</button></div><div class="progress" style="margin-top:10px"><span id="scoreBar"></span></div><div id="visitMsg" class="status">قيّم كل بند: سيئة أو جيدة أو NA. عند اختيار سيئة، اكتب الملاحظة المطلوبة.</div></div></section>
 <section id="permission" class="panel"><div id="rqRoot"></div></section>
-<section id="sales" class="panel"><div id="slLand" style="display:none"></div><div id="slBack" style="display:none"></div><div id="vcRoot" style="display:none"></div><div id="slSd"><div id="sdUpload" class="card" style="display:none;margin-bottom:14px"><h3>رفع ملف المبيعات الشهري</h3><p class="muted">اختار ملف الـ Sales Dashboard (xlsb أو xlsx). الملف بيتقرأ على جهازك وبيترفع الملخص بس (الفروع والمندوبين والـ GA اليومي).</p><div class="row"><input type="file" id="sdFile" accept=".xlsb,.xlsx,.xlsm"><button class="primary" onclick="sdUpload()">رفع وتحديث الداشبورد</button></div><div id="sdMsg" class="status" style="display:none"></div></div>
+<section id="sales" class="panel"><div id="slLand" style="display:none"></div><div id="slBack" style="display:none"></div><div id="vcRoot" style="display:none"></div><div id="ocRoot" style="display:none"></div><div id="slSd"><div id="sdUpload" class="card" style="display:none;margin-bottom:14px"><h3>رفع ملف المبيعات الشهري</h3><p class="muted">اختار ملف الـ Sales Dashboard (xlsb أو xlsx). الملف بيتقرأ على جهازك وبيترفع الملخص بس (الفروع والمندوبين والـ GA اليومي).</p><div class="row"><input type="file" id="sdFile" accept=".xlsb,.xlsx,.xlsm"><button class="primary" onclick="sdUpload()">رفع وتحديث الداشبورد</button></div><div id="sdMsg" class="status" style="display:none"></div></div>
 <div id="sdRoot"></div></div>
 </section>
 <section id="manager" class="panel"><div id="rpRoot"></div><div style="display:none" aria-hidden="true">
@@ -466,7 +466,15 @@ async function recordAttendance(){
 function captureVisitLocation(){
  const idx=$('branchSelect').value;if(idx===''){$('visitLoc').textContent='اختار الفرع الأول';return}
  const b=DATA.branches[+idx];$('visitLoc').textContent='جارٍ تحديد الموقع...';
- gps(p=>{visitCoords={...p,branch:b.name,at:Date.now()};$('visitLoc').textContent='تم تحديد موقعك (دقة '+p.accuracy+' متر) — يتم التحقق من نطاق الفرع عند الحفظ'},e=>{visitCoords=null;$('visitLoc').textContent=e})}
+ gps(p=>{const t=branchCoordinates(b);if(!t){visitCoords=null;$('visitLoc').textContent='إحداثيات هذا الفرع لم تُضف بعد. مش هتقدر تبدأ الشيك ليست قبل تحديد موقع الفرع.';return}
+  if(!Number.isFinite(p.accuracy)||p.accuracy>50){visitCoords=null;$('visitLoc').textContent='دقة GPS الحالية '+(p.accuracy||'غير معروفة')+' متر. لازم 50 متر أو أفضل؛ قف في مكان مفتوح وأعد المحاولة.';return}
+  const d=Math.round(distanceMeters(p,t));if(d>150){visitCoords=null;$('visitLoc').textContent='أنت خارج نطاق الفرع (حوالي '+d+' متر، والمسموح 150 متر). لازم تبدأ الشيك ليست من داخل الفرع.';logLocationAttempt({name:$('visitor').value,branch:b.name,type:'بداية شيك ليست',coords:p,accepted:false,reason:'خارج النطاق '+d+' متر'});return}
+  const first=!(visitCoords&&visitCoords.verified&&visitCoords.branch===b.name);visitCoords={...p,branch:b.name,at:Date.now(),verified:true,distance:d};if(first)window.CL_T0=Date.now();
+  $('visitLoc').textContent='تم تحديد موقعك داخل الفرع (دقة '+p.accuracy+' متر) — تقدر تبدأ الشيك ليست'},e=>{visitCoords=null;$('visitLoc').textContent=e})}
+/* قفل الشيك ليست لحد ما الموظف يثبّت موقعه داخل الفرع */
+setInterval(()=>{const c=$('checklist'),sel=$('branchSelect');if(!c||!sel)return;const ok=!!(visitCoords&&visitCoords.verified&&sel.value!==''&&DATA.branches[+sel.value]&&visitCoords.branch===DATA.branches[+sel.value].name&&Date.now()-visitCoords.at<=600000);
+ c.style.pointerEvents=ok?'':'none';c.style.opacity=ok?'':'.45';let g=$('clGate');if(!g){g=document.createElement('div');g.id='clGate';g.className='muted';g.style.cssText='margin:8px 0;font-weight:700;color:#ff7900';c.parentNode.insertBefore(g,c)}
+ g.textContent=ok?'':'🔒 اضغط "تحديد موقعي للزيارة" وانت جوه الفرع عشان تبدأ الشيك ليست (الموقع صالح 10 دقايق).'},700);
 async function saveVisit(){
  const idx=$('branchSelect').value,msg=(t,c)=>setMsg('visitMsg',t,c);
  if(idx===''){msg('اختار الفرع الأول','bad');return}
@@ -814,15 +822,16 @@ async function vcLoad(force){if(!ME||!vcAllowed()||(VCT&&!force))return;VCT=true
  try{const d=await retailApi('getVcData'),t=JSON.stringify(d);VCERR='';if(t!==cached||!VC||force){VC=d;try{localStorage.setItem(key,t)}catch(_){}}}catch(e){VCERR=e.message;VCT=false}
  slRefresh()}
 function slLandHTML(){const tile=(ic,t,s,fn)=>'<button class="vc-tile" onclick="'+fn+'"><div class="vc-ic">'+ic+'</div><div class="vc-t">'+t+'</div><div class="vc-s">'+s+'</div></button>';
- const sdSub=SD&&!SD.empty?esc((SD.month||'')+' · حتى يوم '+(SD.asOf||'—')):'مبيعات الفروع والخطة',vcSub=VC&&!VC.empty?esc((VC.month||'')+' · حتى يوم '+(VC.asOf||'—')):(VC&&VC.empty?'لسه مفيش ملف':'جاري التحميل...');
- return '<div class="card"><h2 style="margin:0 0 12px">المبيعات</h2><div class="vc-tiles">'+tile('📊','Retail',sdSub,"slGo('sd')")+tile('🚚','Van &amp; Cash Shop',vcSub,"slGo('vc')")+'</div></div>'}
-function slShow(){const L=$('slLand'),B=$('slBack'),V=$('vcRoot'),S=$('slSd');if(!L)return;const ok=vcAllowed();if(!ok)SLV='sd';
- L.style.display=ok&&!SLV?'':'none';B.style.display=ok&&SLV?'':'none';V.style.display=SLV==='vc'?'':'none';S.style.display=SLV==='sd'?'':'none';
- if(ok&&!SLV){L.innerHTML=slLandHTML();if(!VC&&!VCT)vcLoad();if(LANG==='en')trTree(L)}
+ const sdSub=SD&&!SD.empty?esc((SD.month||'')+' · حتى يوم '+(SD.asOf||'—')):'مبيعات الفروع والخطة',vcSub=VC&&!VC.empty?esc((VC.month||'')+' · حتى يوم '+(VC.asOf||'—')):(VC&&VC.empty?'لسه مفيش ملف':'جاري التحميل...'),ocSub=OC&&!OC.empty?esc((OC.month||'')+' · حتى يوم '+(OC.asOf||'—')):(OC&&OC.empty?'لسه مفيش ملف':'جاري التحميل...');
+ return '<div class="card"><h2 style="margin:0 0 12px">المبيعات</h2><div class="vc-tiles">'+tile('📊','Retail',sdSub,"slGo('sd')")+tile('🚚','Van &amp; Cash Shop',vcSub,"slGo('vc')")+(ocAllowed()?tile('🟠','Orange Cash',ocSub,"slGo('oc')"):'')+'</div></div>'}
+function slShow(){const L=$('slLand'),B=$('slBack'),V=$('vcRoot'),S=$('slSd'),O=$('ocRoot');if(!L)return;const ok=vcAllowed();if(!ok)SLV='sd';if(SLV==='oc'&&!ocAllowed())SLV='';
+ L.style.display=ok&&!SLV?'':'none';B.style.display=ok&&SLV?'':'none';V.style.display=SLV==='vc'?'':'none';O.style.display=SLV==='oc'?'':'none';S.style.display=SLV==='sd'?'':'none';
+ if(ok&&!SLV){L.innerHTML=slLandHTML();if(!VC&&!VCT)vcLoad();if(ocAllowed()&&!OC&&!OCT)ocLoad();if(LANG==='en')trTree(L)}
  if(ok&&SLV)B.innerHTML='<div class="card" style="padding:8px 12px;margin-bottom:10px"><button class="secondary" onclick="slGo(\'\')">← المبيعات</button></div>';
- if(SLV==='vc'){if(!VC&&!VCT)vcLoad();vcRender()}}
+ if(SLV==='vc'){if(!VC&&!VCT)vcLoad();vcRender()}
+ if(SLV==='oc'){if(!OC&&!OCT)ocLoad();ocRender()}}
 function slGo(v){SLV=v;slShow();try{window.scrollTo(0,0)}catch(_){}}
-function slRefresh(){if(!$('slLand'))return;if(SLV==='vc')vcRender();else if(!SLV&&vcAllowed())$('slLand').innerHTML=slLandHTML()}
+function slRefresh(){if(!$('slLand'))return;if(SLV==='vc')vcRender();else if(SLV==='oc')ocRender();else if(!SLV&&vcAllowed())$('slLand').innerHTML=slLandHTML()}
 function vcSet(o){Object.assign(VCS,o);vcRender()}
 function vcOpen(i){vcSet({tab:'ss',shop:i})}
 function vcCol(p){return plCol(p)}
@@ -868,6 +877,111 @@ function vcShop(){const all=VC.shops.map((s,i)=>({s,i})).sort((a,b)=>a.s.n.local
  if(s.t==='van'&&ags.length)h+='<div style="margin-top:14px"><b style="font-size:13px">مندوبين الشوب ('+ags.length+')</b>'+vcAgRows(ags.slice().sort((a,b)=>(vcP(b.wv,b.wt)||0)-(vcP(a.wv,a.wt)||0)))+'</div>';
  return h+'</div>'}
 function vcPrint(){const el=$('vcRoot').querySelector('.ss-pg');if(!el)return;let pr=$('printRoot');if(!pr){pr=document.createElement('div');pr.id='printRoot';document.body.appendChild(pr)}pr.innerHTML=el.outerHTML;setTimeout(()=>{window.print();setTimeout(()=>{pr.innerHTML=''},500)},100)}
+/* ===== Orange Cash (ملف Orange Cash Dashboard) ===== */
+const OC_IDS=['ceo','salah','dev','dr-tarek'];
+let OC=null,OCT=false,OCERR='',OCS={scope:'ap',tab:'ov',shop:0,rg:'ALL',q:'',zero:false};
+function ocAllowed(){return !!(ME&&OC_IDS.indexOf(String(ME.employeeId||'').trim().toLowerCase())>=0)}
+function ocM(x){if(x==null||!isFinite(x))return '—';const a=Math.abs(x);return a>=1e6?(x/1e6).toFixed(2)+'M':a>=1e4?(x/1e3).toFixed(1)+'K':Math.round(x).toLocaleString('en-US')}
+function ocDim(){return (OC&&OC.dim)||31}
+function ocBuild(g){
+ const W=g['Wallets']||[],C=g['Cash IN']||[],O=g['Outlet']||[],A=g['Agent']||[],D=g['Wallets Per Day']||[];
+ if(!O[0]||String(O[0][5]||'').trim()!=='Shop Name')throw new Error('شكل شيت Outlet مختلف، مش لاقي عمود Shop Name');
+ const n=vcNum,s=x=>String(x==null?'':x).trim();
+ const shops=O.slice(1).filter(r=>r&&r[6]&&r[5]).map(r=>({n:s(r[5]),c:s(r[6]),ch:s(r[7]),rg:s(r[2]),rm:s(r[3]),am:s(r[4]),
+  wl:[n(r[9]),n(r[10]),n(r[12])],cr:n(r[15]),ac:n(r[17]),mt:n(r[19]),nl:[n(r[20]),n(r[21]),n(r[23])],ex:[n(r[25]),n(r[26]),n(r[28])],
+  ci:[n(r[30]),n(r[32]),n(r[34])],ciq:n(r[31]),co:[n(r[36]),n(r[37])],c2:[n(r[38]),n(r[39])]}));
+ if(!shops.length)throw new Error('مش لاقي أي شوب في شيت Outlet');
+ const agents=A.slice(1).filter(r=>r&&r[3]).map(r=>({n:s(r[3]),id:s(r[2]),s:s(r[5]),c:s(r[4]),wt:n(r[13]),wv:n(r[14]),wp:n(r[16]),ac:n(r[21]),mt:n(r[23]),nl:n(r[26]),ex:n(r[31]),ci:n(r[37]),co:n(r[42]),c2:n(r[44])}));
+ const codes={};shops.forEach(x=>{codes[x.c]=1});
+ const H=D[0]||[],dcols=[];let ym=0;
+ H.forEach((h,i)=>{if(i<9||h==null||h==='')return;const d=acDay(h);if(d){dcols.push([i,d.d]);if(!ym)ym=d.y*100+d.m}});
+ if(!dcols.length)throw new Error('مش لاقي أعمدة التواريخ في شيت Wallets Per Day');
+ const up=(W[1]&&n(W[1][16]))||0,dim=(W[1]&&n(W[1][18]))||31;
+ let asOf=up;const rows={};
+ D.slice(1).forEach(r=>{if(!r||!codes[s(r[6])])return;const a=rows[s(r[6])]||(rows[s(r[6])]=new Array(31).fill(0));dcols.forEach(([i,d])=>{a[d-1]+=n(r[i])})});
+ if(!asOf){Object.keys(rows).forEach(k=>rows[k].forEach((v,i)=>{if(v>0&&i+1>asOf)asOf=i+1}))}
+ if(!asOf)throw new Error('مش قادر أحدد آخر يوم في الملف');
+ const daily={};Object.keys(rows).forEach(k=>{daily[k]=rows[k].slice(0,asOf)});
+ const blocks=(T)=>{const out={tot:null,ch:[],rg:[]};if(!T[1])return out;const t=T[1];out.tot=[n(t[1]),n(t[2]),n(t[3]),n(t[4]),n(t[6]),n(t[7]),n(t[9])];
+  let mode='';for(let i=2;i<T.length;i++){const r=T[i];if(!r||r[0]==null||r[0]==='')continue;const k=s(r[0]);if(k==='Channel'){mode='ch';continue}if(k==='Region'){mode='rg';continue}
+   if(!mode)continue;if(isNaN(+r[1]))continue;out[mode].push([k,n(r[1]),n(r[2]),n(r[3]),n(r[4]),n(r[6]),n(r[7]),n(r[9])])}return out};
+ return{month:Math.floor(ym/100)+'-'+String(ym%100).padStart(2,'0'),asOf,dim,shops,agents,daily,co:{wal:blocks(W),cin:blocks(C)}};
+}
+async function ocUpload(){const msg=$('ocMsg'),show=(t,c)=>{msg.className='status '+(c||'');msg.textContent=t;msg.style.display=''};
+ const f=$('ocFile').files[0];if(!f){show('اختار الملف الأول','bad');return}
+ try{show('جاري قراءة الملف...','');await sdLoadXlsx();
+  const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array',sheets:['Wallets','Cash IN','Outlet','Agent','Wallets Per Day'],cellFormula:false,cellStyles:false,cellHTML:false});
+  const grid=n=>{if(!wb.Sheets[n])throw new Error('الشيت '+n+' مش موجود في الملف');return XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})};
+  const pl=ocBuild({'Wallets':grid('Wallets'),'Cash IN':grid('Cash IN'),'Outlet':grid('Outlet'),'Agent':grid('Agent'),'Wallets Per Day':grid('Wallets Per Day')});
+  show('جاري الرفع ('+pl.shops.length+' شوب، '+pl.agents.length+' موظف)...','');
+  const r=await retailApi('saveOcData',{payload:pl});show('تم الرفع: '+r.shops+' شوب و'+r.agents+' موظف','good');
+  await ocLoad(true)}catch(e){show('تعذر الرفع: '+e.message,'bad')}}
+async function ocLoad(force){if(!ME||!ocAllowed()||(OCT&&!force))return;OCT=true;const key='occ_'+ME.employeeId;let cached=null;try{cached=localStorage.getItem(key)}catch(_){}
+ if(!OC&&cached){try{OC=JSON.parse(cached)}catch(_){cached=null}}
+ slRefresh();
+ try{const d=await retailApi('getOcData'),t=JSON.stringify(d);OCERR='';if(t!==cached||!OC||force){OC=d;try{localStorage.setItem(key,t)}catch(_){}}}catch(e){OCERR=e.message;OCT=false}
+ slRefresh()}
+function ocSet(o){Object.assign(OCS,o);ocRender()}
+function ocOpen(i){ocSet({scope:'ap',tab:'ss',shop:i})}
+function ocSum(list,get){return list.reduce((a,s)=>{const v=get(s);return [a[0]+v[0],a[1]+v[1],a[2]+(v[2]||0)]},[0,0,0])}
+function ocKpi(l,v,money){const f=money?ocM:vcN,p=vcP(v[1],v[0]),pj=vcP(v[2],v[0]);return '<div class="pl-k"><div class="muted" style="font-size:11px">'+l+'</div><div class="pl-v" style="color:'+vcCol(p)+'">'+vcPt(p)+'</div><div class="muted" dir="ltr" style="font-size:11px;text-align:right">'+f(v[1])+' / '+f(v[0])+'</div><div style="font-size:11px;margin-top:2px">توقع آخر الشهر <b dir="ltr" style="color:'+vcCol(pj)+'">'+vcPt(pj)+'</b></div></div>'}
+function ocMini(l,v,sub){return '<div class="pl-k"><div class="muted" style="font-size:11px">'+l+'</div><div class="pl-v" dir="ltr">'+v+'</div>'+(sub?'<div class="muted" style="font-size:11px">'+sub+'</div>':'')+'</div>'}
+function ocDailyChart(dl,title){if(!dl||!dl.some(x=>x>0))return '';const mx=Math.max.apply(null,dl);
+ return '<div style="margin-top:14px"><b style="font-size:13px">'+title+' · الإجمالي '+vcN(dl.reduce((x,y)=>x+y,0))+'</b><div style="display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:6px;direction:ltr">'+dl.map((v,i)=>'<div title="يوم '+(i+1)+': '+v+'" style="flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><div style="font-size:9px;color:#8a91a1">'+(v||'')+'</div><div style="width:100%;height:'+Math.max(2,Math.round(v/mx*52))+'px;background:#ff7900;border-radius:3px 3px 0 0;opacity:'+(v?1:.25)+'"></div><div style="font-size:9px;color:#8a91a1">'+(i+1)+'</div></div>').join('')+'</div></div>'}
+function ocAllDaily(){const out=new Array(OC.asOf).fill(0);Object.keys(OC.daily||{}).forEach(k=>OC.daily[k].forEach((v,i)=>{out[i]+=v}));return out}
+function ocRender(){const R=$('ocRoot');if(!R||SLV!=='oc')return;
+ if(!OC){R.innerHTML=OCERR?'<div class="status bad">تعذر تحميل البيانات: '+esc(OCERR)+'</div>':'<div class="card" style="text-align:center;padding:30px"><div class="sd-spin"></div><div class="muted" style="margin-top:10px">جاري تحميل البيانات...</div></div>';if(LANG==='en')trTree(R);return}
+ let h='';
+ if(OC.isUploader)h+='<div class="card" style="margin-bottom:14px"><h3>رفع ملف Orange Cash Dashboard</h3><p class="muted">اختار الملف الشهري (xlsb أو xlsx). الملف بيتقرأ على جهازك وبيترفع الملخص بس (من غير أرقام قومية أو موبايلات)، والرفع الجديد بيمسح القديم.</p><div class="row"><input type="file" id="ocFile" accept=".xlsb,.xlsx,.xlsm"><button class="primary" onclick="ocUpload()">رفع وتحديث التاب</button></div><div id="ocMsg" class="status" style="display:none"></div></div>';
+ if(OC.empty){R.innerHTML=h+'<div class="card"><h3>Orange Cash</h3><p class="muted">'+(OC.isUploader?'لسه ماترفعش ملف. ارفع Orange Cash Dashboard من الكارت اللي فوق.':'لسه مفيش بيانات. كلّم الإدارة.')+'</p></div>';if(LANG==='en')trTree(R);return}
+ const chip=(on,l,fn)=>'<button class="sd-chip'+(on?' on':'')+'" onclick="'+fn+'">'+l+'</button>';
+ h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Orange Cash</h2><div class="muted">'+esc(OC.month||'')+' · حتى يوم '+(OC.asOf||'—')+' من '+ocDim()+(OC.uploadedAt?' · آخر رفع: '+new Date(OC.uploadedAt).toLocaleString('en-GB'):'')+'</div></div></div>';
+ h+='<div class="sd-bar" style="margin-top:8px">'+chip(OCS.scope==='ap','Aptec',"ocSet({scope:'ap'})")+chip(OCS.scope==='co','الشركة كلها',"ocSet({scope:'co'})")+'</div>';
+ if(OCS.scope==='ap')h+='<div class="sd-tabs">'+[['ov','نظرة عامة'],['sh','الشوبات'],['ag','الموظفين'],['ss','ملخص الشوب']].map(t=>'<button class="sd-tab'+(OCS.tab===t[0]?' on':'')+'" onclick="ocSet({tab:\''+t[0]+'\'})">'+t[1]+'</button>').join('')+'</div>';
+ h+='</div>';
+ h+=OCS.scope==='co'?ocCompany():OCS.tab==='sh'?ocShops():OCS.tab==='ag'?ocAgents():OCS.tab==='ss'?ocShop():ocOverview();
+ R.innerHTML=h;if(LANG==='en')trTree(R)}
+function ocOverview(){const S=OC.shops,w=ocSum(S,s=>s.wl),ci=ocSum(S,s=>s.ci),nl=ocSum(S,s=>s.nl),ex=ocSum(S,s=>s.ex);
+ const tot=k=>S.reduce((a,s)=>a+(s[k]||0),0),co=S.reduce((a,s)=>a+s.co[1],0),coq=S.reduce((a,s)=>a+s.co[0],0),c2=S.reduce((a,s)=>a+s.c2[1],0),c2q=S.reduce((a,s)=>a+s.c2[0],0);
+ let h='<div class="card"><h3>Aptec — '+S.length+' شوب · '+(OC.agents||[]).length+' موظف</h3><div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+ocKpi('Wallets',w)+ocKpi('Cash IN',ci,true)+ocKpi('New Line',nl)+ocKpi('Exist Line',ex)+'</div>'+
+  '<div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px">'+ocMini('Active Wallets',vcN(tot('ac')),'من '+vcN(tot('cr'))+' منشأة')+ocMini('Cash Out',ocM(co),vcN(coq)+' عملية')+ocMini('C2C',ocM(c2),vcN(c2q)+' عملية')+ocMini('Money Transfer',vcN(tot('mt')))+'</div>'+ocDailyChart(ocAllDaily(),'المحافظ اليومية (كل الشوبات)')+'</div>';
+ const rows=S.map(s=>({s,i:OC.shops.indexOf(s),p:vcP(s.wl[1],s.wl[0])})).filter(r=>r.p!=null).sort((a,b)=>b.p-a.p);
+ const band=[rows.filter(r=>r.p>=80).length,rows.filter(r=>r.p>=50&&r.p<80).length,rows.filter(r=>r.p<50).length];
+ const list=a=>a.map(r=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #eef0f3"><a href="#" onclick="ocOpen('+r.i+');return false" style="color:inherit;font-weight:700">'+esc(r.s.n)+'</a>'+vcBadge(r.p)+'</div>').join('');
+ h+='<div class="card" style="margin-top:12px"><h3>الأفضل والأضعف (تحقيق Wallets)</h3><div class="muted" style="font-size:12px;margin-bottom:8px"><b style="color:#3DCB7A">'+band[0]+' أخضر</b> · <b style="color:#FF7900">'+band[1]+' برتقالي</b> · <b style="color:#B0172A">'+band[2]+' أحمر</b></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px"><div><b style="font-size:13px">أفضل 5</b>'+list(rows.slice(0,5))+'</div><div><b style="font-size:13px">أضعف 5</b>'+list(rows.slice(-5).reverse())+'</div></div></div>';
+ const rg={};S.forEach(s=>{(rg[s.rg||'—']=rg[s.rg||'—']||[]).push(s)});
+ h+='<div class="card" style="margin-top:12px"><h3>حسب المنطقة</h3><div class="tablewrap"><table><thead><tr><th>المنطقة</th><th>شوبات</th><th>Wallets تارجت</th><th>محقق</th><th>%</th><th>توقع</th><th>Cash IN</th><th>%</th></tr></thead><tbody>'+Object.keys(rg).map(k=>{const l=rg[k],a=ocSum(l,s=>s.wl),b=ocSum(l,s=>s.ci);return '<tr><td style="font-weight:800">'+esc(k)+'</td><td>'+l.length+'</td><td>'+vcN(a[0])+'</td><td>'+vcN(a[1])+'</td><td>'+vcBadge(vcP(a[1],a[0]))+'</td><td>'+vcBadge(vcP(a[2],a[0]))+'</td><td>'+ocM(b[1])+'</td><td>'+vcBadge(vcP(b[1],b[0]))+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ return h}
+function ocShops(){const rgs=['ALL'].concat(Array.from(new Set(OC.shops.map(s=>s.rg))).filter(Boolean));
+ const chip=(on,l,fn)=>'<button class="sd-chip'+(on?' on':'')+'" onclick="'+fn+'">'+l+'</button>';
+ const S=OC.shops.map((s,i)=>({s,i})).filter(o=>OCS.rg==='ALL'||o.s.rg===OCS.rg).sort((a,b)=>(vcP(b.s.wl[1],b.s.wl[0])||0)-(vcP(a.s.wl[1],a.s.wl[0])||0));
+ return '<div class="card"><div class="sd-bar"><b>المنطقة</b>'+rgs.map(r=>chip(OCS.rg===r,r==='ALL'?'الكل':esc(r),"ocSet({rg:'"+r.replace(/'/g,"\\'")+"'})")).join('')+'</div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>الشوب</th><th>القناة</th><th>المنطقة</th><th>Wallets تارجت</th><th>محقق</th><th>%</th><th>توقع</th><th>Cash IN</th><th>%</th><th>New Line %</th><th>Exist Line %</th></tr></thead><tbody>'+S.map(o=>{const s=o.s;return '<tr><td><a href="#" onclick="ocOpen('+o.i+');return false" style="color:inherit;font-weight:800">'+esc(s.n)+'</a></td><td>'+esc(s.ch)+'</td><td>'+esc(s.rg)+'</td><td>'+vcN(s.wl[0])+'</td><td>'+vcN(s.wl[1])+'</td><td>'+vcBadge(vcP(s.wl[1],s.wl[0]))+'</td><td>'+vcBadge(vcP(s.wl[2],s.wl[0]))+'</td><td>'+ocM(s.ci[1])+'</td><td>'+vcBadge(vcP(s.ci[1],s.ci[0]))+'</td><td>'+vcBadge(vcP(s.nl[1],s.nl[0]))+'</td><td>'+vcBadge(vcP(s.ex[1],s.ex[0]))+'</td></tr>'}).join('')+'</tbody></table></div><div class="muted" style="font-size:11px;margin-top:6px">الألوان: 80% فأكثر أخضر، من 50 إلى 79 برتقالي، أقل من 50 أحمر. اضغط اسم الشوب يفتح ملخصه.</div></div>'}
+function ocAgRows(list){return '<div class="tablewrap"><table><thead><tr><th>الموظف</th><th>الشوب</th><th>تارجت</th><th>محقق</th><th>%</th><th>توقع</th><th>Active</th><th>Cash IN</th><th>Cash Out</th><th>New Line</th><th>M. Transfer</th></tr></thead><tbody>'+list.map(a=>'<tr><td style="font-weight:800">'+esc(a.n)+'</td><td>'+esc(a.s)+'</td><td>'+vcN(a.wt)+'</td><td>'+vcN(a.wv)+'</td><td>'+vcBadge(vcP(a.wv,a.wt))+'</td><td>'+vcBadge(vcP(a.wp,a.wt))+'</td><td>'+vcN(a.ac)+'</td><td>'+ocM(a.ci)+'</td><td>'+ocM(a.co)+'</td><td>'+vcN(a.nl)+'</td><td>'+vcN(a.mt)+'</td></tr>').join('')+'</tbody></table></div>'}
+function ocAgents(){const q=(OCS.q||'').toLowerCase();let list=(OC.agents||[]).slice().sort((a,b)=>(vcP(b.wv,b.wt)||0)-(vcP(a.wv,a.wt)||0));
+ const zero=list.filter(a=>a.wv===0).length;if(OCS.zero)list=list.filter(a=>a.wv===0);if(q)list=list.filter(a=>(a.n+' '+a.s+' '+a.id).toLowerCase().indexOf(q)>=0);
+ return '<div class="card"><h3>موظفين Aptec ('+(OC.agents||[]).length+')</h3><div class="row" style="gap:8px;margin-bottom:8px"><input id="ocQ" placeholder="بحث بالاسم أو الشوب" value="'+esc(OCS.q||'')+'" oninput="OCS.q=this.value;ocAgSearch()" style="max-width:260px"><button class="sd-chip'+(OCS.zero?' on':'')+'" onclick="ocSet({zero:'+(!OCS.zero)+'})">صفر محافظ ('+zero+')</button></div><div id="ocAgT">'+(list.length?ocAgRows(list.slice(0,300)):'<p class="muted">مفيش نتائج.</p>')+'</div><div class="muted" style="font-size:11px;margin-top:6px">مرتبين بتحقيق Wallets.</div></div>'}
+function ocAgSearch(){const q=(OCS.q||'').toLowerCase();let list=(OC.agents||[]).slice().sort((a,b)=>(vcP(b.wv,b.wt)||0)-(vcP(a.wv,a.wt)||0));if(OCS.zero)list=list.filter(a=>a.wv===0);if(q)list=list.filter(a=>(a.n+' '+a.s+' '+a.id).toLowerCase().indexOf(q)>=0);const t=$('ocAgT');if(t)t.innerHTML=list.length?ocAgRows(list.slice(0,300)):'<p class="muted">مفيش نتائج.</p>'}
+function ocShop(){const all=OC.shops.map((s,i)=>({s,i})).sort((a,b)=>a.s.n.localeCompare(b.s.n,'en'));if(!OC.shops[OCS.shop])OCS.shop=all[0].i;const s=OC.shops[OCS.shop];
+ const opts=all.map(o=>'<option value="'+o.i+'"'+(o.i===OCS.shop?' selected':'')+'>'+esc(o.s.n)+'</option>').join('');
+ const rk=vcRank(x=>vcP(x.wl[1],x.wl[0]),OC.shops,s),p=vcP(s.wl[1],s.wl[0]);
+ const cell=(l,v)=>'<td style="width:25%;vertical-align:top"><div class="muted" style="font-size:10.5px">'+l+'</div><b>'+esc(v||'—')+'</b></td>';
+ let h='<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:8px"><b>الشوب</b><select class="sd-sel" onchange="ocSet({shop:+this.value})">'+opts+'</select></div><button class="primary" onclick="ocPrint()">🖨 طباعة / PDF</button></div></div>';
+ h+='<div class="card ss-pg"><h2 style="margin:0">'+esc(s.n)+'</h2><div class="muted">'+esc(OC.month||'')+' · حتى يوم '+(OC.asOf||'—')+' من '+ocDim()+'</div>';
+ h+='<table style="margin-top:12px"><tr>'+cell('القناة',s.ch)+cell('مدير المنطقة',s.am)+cell('المنطقة',s.rg)+cell('الريجيونال',s.rm)+'</tr></table>';
+ h+='<div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px">'+ocKpi('Wallets',s.wl)+ocKpi('Cash IN',s.ci,true)+ocKpi('New Line',s.nl)+ocKpi('Exist Line',s.ex)+'<div class="pl-k"><div class="muted" style="font-size:11px">الترتيب (Wallets)</div><div class="pl-v" style="font-size:18px">'+(rk?'#'+rk.r+'/'+rk.of:'—')+'</div></div></div>';
+ h+='<div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:10px">'+ocMini('Active Wallets',vcN(s.ac),'من '+vcN(s.cr)+' منشأة')+ocMini('Cash Out',ocM(s.co[1]),vcN(s.co[0])+' عملية')+ocMini('C2C',ocM(s.c2[1]),vcN(s.c2[0])+' عملية')+ocMini('Money Transfer',vcN(s.mt))+'</div>';
+ h+=ocDailyChart((OC.daily||{})[s.c],'المحافظ اليومية');
+ const ags=(OC.agents||[]).filter(a=>a.c===s.c).sort((a,b)=>(vcP(b.wv,b.wt)||0)-(vcP(a.wv,a.wt)||0));
+ if(ags.length)h+='<div style="margin-top:14px"><b style="font-size:13px">موظفين الشوب ('+ags.length+')</b>'+ocAgRows(ags)+'</div>';
+ return h+'</div>'}
+function ocPrint(){const el=$('ocRoot').querySelector('.ss-pg');if(!el)return;let pr=$('printRoot');if(!pr){pr=document.createElement('div');pr.id='printRoot';document.body.appendChild(pr)}pr.innerHTML=el.outerHTML;setTimeout(()=>{window.print();setTimeout(()=>{pr.innerHTML=''},500)},100)}
+function ocCoBlock(title,B,money){if(!B||!B.tot)return '';const f=money?ocM:vcN,t=B.tot,p=vcP(t[5],t[4]),pj=vcP(t[6],t[4]);
+ const tbl=(name,rows)=>'<div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>'+name+'</th><th>شوبات</th><th>أقل من 80</th><th>80–100</th><th>فوق 100</th><th>تارجت</th><th>محقق</th><th>%</th><th>توقع</th></tr></thead><tbody>'+rows.map(r=>'<tr><td style="font-weight:800">'+esc(r[0])+'</td><td>'+vcN(r[1])+'</td><td>'+vcN(r[2])+'</td><td>'+vcN(r[3])+'</td><td>'+vcN(r[4])+'</td><td>'+f(r[5])+'</td><td>'+f(r[6])+'</td><td>'+vcBadge(vcP(r[6],r[5]))+'</td><td>'+vcBadge(vcP(r[7],r[5]))+'</td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="card" style="margin-top:12px"><h3>'+title+'</h3><div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><div class="pl-k"><div class="muted" style="font-size:11px">الشركة</div><div class="pl-v" style="color:'+vcCol(p)+'">'+vcPt(p)+'</div><div class="muted" dir="ltr" style="font-size:11px;text-align:right">'+f(t[5])+' / '+f(t[4])+'</div><div style="font-size:11px;margin-top:2px">توقع <b dir="ltr" style="color:'+vcCol(pj)+'">'+vcPt(pj)+'</b></div></div>'+ocMini('عدد الشوبات',vcN(t[0]),'تحت 80: '+vcN(t[1])+' · فوق 100: '+vcN(t[3]))+'</div>'+tbl('القناة',B.ch)+tbl('المنطقة',B.rg)+'</div>'}
+function ocCompany(){const co=OC.co||{},S=OC.shops;const w=ocSum(S,s=>s.wl),ci=ocSum(S,s=>s.ci);
+ const cmp=(l,a,b)=>{const pa=vcP(a[1],a[0]),pb=b&&b.tot?vcP(b.tot[5],b.tot[4]):null;return '<div class="pl-k"><div class="muted" style="font-size:11px">'+l+'</div><div style="display:flex;gap:14px;align-items:baseline;margin-top:4px"><div><div class="muted" style="font-size:10.5px">Aptec</div><b style="font-size:20px;color:'+vcCol(pa)+'">'+vcPt(pa)+'</b></div><div><div class="muted" style="font-size:10.5px">الشركة</div><b style="font-size:20px;color:'+vcCol(pb)+'">'+vcPt(pb)+'</b></div></div></div>'};
+ return '<div class="card" style="margin-top:12px"><h3>Aptec مقابل الشركة كلها</h3><div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'+cmp('Wallets (تحقيق حتى اليوم)',w,co.wal)+cmp('Cash IN (تحقيق حتى اليوم)',ci,co.cin)+'</div></div>'+ocCoBlock('Wallets — الشركة كلها',co.wal)+ocCoBlock('Cash IN — الشركة كلها',co.cin,true)}
+
 document.querySelector('[data-tab="sales"]').addEventListener('click',()=>{SLV='';slShow();loadSalesDash()});
 /* ===== Activation tab (ملف التشغيل) ===== */
 let ACT=null,ACTL=false,ACTTRIED=false,ACTERR='',ACS={lvl:'co',am:'',br:''},ACR=[];
