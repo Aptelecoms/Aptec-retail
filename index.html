@@ -815,7 +815,7 @@ async function vcLoad(force){if(!ME||!vcAllowed()||(VCT&&!force))return;VCT=true
  slRefresh()}
 function slLandHTML(){const tile=(ic,t,s,fn)=>'<button class="vc-tile" onclick="'+fn+'"><div class="vc-ic">'+ic+'</div><div class="vc-t">'+t+'</div><div class="vc-s">'+s+'</div></button>';
  const sdSub=SD&&!SD.empty?esc((SD.month||'')+' · حتى يوم '+(SD.asOf||'—')):'مبيعات الفروع والخطة',vcSub=VC&&!VC.empty?esc((VC.month||'')+' · حتى يوم '+(VC.asOf||'—')):(VC&&VC.empty?'لسه مفيش ملف':'جاري التحميل...');
- return '<div class="card"><h2 style="margin:0 0 12px">المبيعات</h2><div class="vc-tiles">'+tile('📊','Sales Dashboard',sdSub,"slGo('sd')")+tile('🚚','Van &amp; Cash Shop',vcSub,"slGo('vc')")+'</div></div>'}
+ return '<div class="card"><h2 style="margin:0 0 12px">المبيعات</h2><div class="vc-tiles">'+tile('📊','Retail',sdSub,"slGo('sd')")+tile('🚚','Van &amp; Cash Shop',vcSub,"slGo('vc')")+'</div></div>'}
 function slShow(){const L=$('slLand'),B=$('slBack'),V=$('vcRoot'),S=$('slSd');if(!L)return;const ok=vcAllowed();if(!ok)SLV='sd';
  L.style.display=ok&&!SLV?'':'none';B.style.display=ok&&SLV?'':'none';V.style.display=SLV==='vc'?'':'none';S.style.display=SLV==='sd'?'':'none';
  if(ok&&!SLV){L.innerHTML=slLandHTML();if(!VC&&!VCT)vcLoad();if(LANG==='en')trTree(L)}
