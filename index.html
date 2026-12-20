@@ -730,11 +730,15 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261220-1640';
-let UP={dv:null,t:0};
+const BUILD='20261220-1730';
+let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
-function upShow(msg){let b=document.getElementById('upBar');if(!b){b=document.createElement('div');b.id='upBar';b.setAttribute('data-notr','1');b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(100deg,#ff7900,#ff9a3c);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;font-size:13px;box-shadow:0 4px 18px rgba(255,121,0,.45);direction:'+(isEnLang()?'ltr':'rtl');document.body.appendChild(b)}
- b.innerHTML='<span>🔄 '+upL('فيه تحديث جديد للتطبيق','A new update is available')+(msg?' — '+esc(msg):'')+'. '+upL('احفظ شغلك واعمل تحديث.','Save your work, then refresh.')+'</span><button onclick="upReload()" style="background:#fff;color:#c2410c;border:0;border-radius:20px;padding:6px 16px;font-weight:800;cursor:pointer">'+upL('تحديث الآن','Refresh now')+'</button><button onclick="document.getElementById(\'upBar\').remove()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:6px 14px;font-weight:700;cursor:pointer">'+upL('بعدين','Later')+'</button>';b.style.display='flex'}
+function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
+function upShow(msg){if(!document.getElementById('upCss')){const st=document.createElement('style');st.id='upCss';st.textContent='@keyframes upPulse{0%{box-shadow:0 0 0 0 rgba(255,121,0,.6)}70%{box-shadow:0 0 0 16px rgba(255,121,0,0)}100%{box-shadow:0 0 0 0 rgba(255,121,0,0)}}@keyframes upBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}#upBar .up-c{width:58px;height:58px;border-radius:50%;background:#ff7900;color:#fff;border:0;padding:0;font:800 12px/1.15 inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;animation:upPulse 1.8s ease-out infinite,upBeat 1.8s ease-in-out infinite;box-shadow:0 4px 14px rgba(255,121,0,.5)}#upBar .up-msg{position:absolute;bottom:4px;width:max-content;max-width:min(210px,calc(100vw - 100px));background:#fff;color:#222;border:1px solid #ff7900;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.18)}@media(prefers-reduced-motion:reduce){#upBar .up-c{animation:none}}';document.head.appendChild(st)}
+ let b=document.getElementById('upBar');if(!b){b=document.createElement('div');b.id='upBar';b.setAttribute('data-notr','1');b.style.cssText='position:fixed;z-index:99998;width:58px;height:58px;direction:'+(isEnLang()?'ltr':'rtl');document.body.appendChild(b)}
+ b.innerHTML='<button class="up-c" onclick="upReload()" aria-label="'+upL('ريفريش','Refresh')+'">'+upL('ريفريش','Refresh')+'</button><div class="up-msg" onclick="upReload()">'+upL('فيه تحديث جديد','New update')+(msg?': '+esc(msg):'')+'. '+upL('اضغط للتحديث.','Tap to refresh.')+'</div>';
+ upLay();clearTimeout(UP.mt);UP.mt=setTimeout(()=>{const m=b.querySelector('.up-msg');if(m)m.style.display='none'},8000);
+ b.onclick=e=>{if(e.target.closest('.up-c'))return;const m=b.querySelector('.up-msg');if(m)m.style.display='block'}}
 async function upReload(){try{const r=await navigator.serviceWorker.getRegistrations();r.forEach(x=>x.update())}catch(_){}try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(_){}
  const u=new URL(location.href);u.searchParams.set('r',Date.now());location.replace(u.toString())}
 async function upPoll(){try{const d=await retailApi('getAppVer');if(d.news)newsRender(d.news);if(UP.dv===null)UP.dv=d.dv;else if(d.dv!==UP.dv){UP.dv=d.dv;upShow(d.msg||'');return}}catch(_){}
@@ -745,15 +749,24 @@ async function upNotify(){const i=$('upMsg'),b=$('upBtn');if(b)b.disabled=true;t
 
 /* ===== شريط الأخبار العاجلة (أسفل الموقع) ===== */
 let NEWSL=[],NEWSLANG=null;
-function newsLay(){const b=document.getElementById('newsBar'),t=document.querySelector('.tabs'),H=34;if(!b){document.body.style.paddingBottom='';return}
- const fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0;b.style.bottom=th+'px';document.body.style.paddingBottom=(th+H+16)+'px'}
+function newsLay(){const b=document.getElementById('newsBar'),t=document.querySelector('.tabs'),H=34;if(!b){document.body.style.paddingBottom='';upLay();return}
+ const fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0;b.style.bottom=th+'px';document.body.style.paddingBottom=(th+H+16)+'px';upLay()}
+let NWI=0,NWA=null,NWT=null,NWSIG='';
+function nwRun(){const b=document.getElementById('newsBar');if(!b||!NEWSL.length)return;clearTimeout(NWT);const clip=b.querySelector('.nw-clip'),el=b.querySelector('.nw-one'),n=NEWSL[NWI%NEWSL.length];NWI++;
+ el.textContent=n.t;b.style.background=n.c==='r'?'#B0172A':'#ff7900';
+ const en=isEnLang(),W=clip.clientWidth,w=el.scrollWidth,from=en?W:-w,to=en?-w:W;
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){el.style.transform='translateX(0)';NWT=setTimeout(nwRun,6000);return}
+ NWA=el.animate([{transform:'translateX('+from+'px)'},{transform:'translateX('+to+'px)'}],{duration:Math.max(6000,Math.round((W+w)/70*1000)),easing:'linear'});NWA.onfinish=nwRun}
 function newsRender(list){NEWSL=list||[];NEWSLANG=isEnLang();let b=document.getElementById('newsBar');
- if(!NEWSL.length||!TOKEN){if(b)b.remove();newsLay();nwDraw();return}
- const en=NEWSLANG,red=NEWSL.some(n=>n.c==='r'),grp=NEWSL.map(n=>'<span dir="auto">'+esc(n.t)+'</span>').join(''),len=NEWSL.reduce((a,n)=>a+n.t.length,0),dur=Math.max(18,Math.round(len*0.28*2));
+ if(!NEWSL.length||!TOKEN){if(NWA){try{NWA.cancel()}catch(_){}}clearTimeout(NWT);NWSIG='';if(b)b.remove();newsLay();nwDraw();return}
+ const sig=JSON.stringify(NEWSL.map(n=>[n.id,n.t,n.c]))+NEWSLANG;
+ if(b&&sig===NWSIG){newsLay();nwDraw();return}
+ NWSIG=sig;if(NWA){try{NWA.cancel()}catch(_){}}clearTimeout(NWT);NWI=0;const en=NEWSLANG;
  if(!b){b=document.createElement('div');b.id='newsBar';b.setAttribute('data-notr','1');document.body.appendChild(b)}
- b.style.cssText='position:fixed;left:0;right:0;height:34px;z-index:49;display:flex;align-items:center;overflow:hidden;color:#fff;font-weight:800;font-size:13px;background:'+(red?'#B0172A':'#ff7900')+';direction:'+(en?'ltr':'rtl');
- b.innerHTML='<b style="flex:none;height:100%;display:flex;align-items:center;padding:0 12px;background:rgba(0,0,0,.28);letter-spacing:.3px;z-index:1">'+(en?'BREAKING':'عاجل')+'</b><div dir="ltr" style="flex:1;overflow:hidden;height:100%;display:flex;align-items:center"><div class="nw-trk" style="animation-duration:'+dur+'s;animation-direction:'+(en?'normal':'reverse')+'">'+grp+grp+grp+grp+'</div></div>';
- newsLay();nwDraw()}
+ b.style.cssText='position:fixed;left:0;right:0;height:34px;z-index:49;display:flex;align-items:center;overflow:hidden;color:#fff;font-weight:800;font-size:13px;background:#ff7900;direction:'+(en?'ltr':'rtl');
+ b.innerHTML='<b style="flex:none;height:100%;display:flex;align-items:center;padding:0 12px;background:rgba(0,0,0,.28);letter-spacing:.3px;z-index:1">'+(en?'BREAKING':'عاجل')+'</b><div class="nw-clip" dir="ltr" style="flex:1;position:relative;overflow:hidden;height:100%"><div class="nw-one" dir="auto" style="position:absolute;left:0;top:0;line-height:34px;white-space:nowrap"></div></div>';
+ b.onmouseenter=()=>{if(NWA)NWA.pause()};b.onmouseleave=()=>{if(NWA)NWA.play()};b.ontouchstart=()=>{if(NWA)NWA.pause()};b.ontouchend=()=>{if(NWA)NWA.play()};
+ newsLay();nwDraw();nwRun()}
 window.addEventListener('resize',newsLay);
 async function nwAdd(){const t=$('nwTxt'),m=$('nwMsg'),show=(x,c)=>{if(m){m.className='status '+(c||'');m.textContent=x;m.style.display=x?'':'none'}};
  const txt=(t.value||'').trim();if(!txt){show(upL('اكتب نص الخبر الأول','Write the news text first'),'bad');return}
