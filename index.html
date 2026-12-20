@@ -354,7 +354,7 @@ async function pkGet(ch,ids){
  const r=c.response;return{id:c.id,cdj:pkB64u(r.clientDataJSON),ad:pkB64u(r.authenticatorData),sig:pkB64u(r.signature)}}
 async function pkMake(ch,emp,exclude){
  if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('الجهاز أو المتصفح لا يدعم البصمة');
- const c=await navigator.credentials.create({publicKey:{challenge:new TextEncoder().encode(ch),rp:{name:'Aptelecom Retail',id:location.hostname},user:{id:new TextEncoder().encode(String(emp.employeeId)),name:String(emp.employeeId),displayName:emp.employeeName||String(emp.employeeId)},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},attestation:'none',timeout:60000,excludeCredentials:exclude.map(id=>({type:'public-key',id:pkFromB64u(id)}))}}).catch(pkErr);
+ const c=await navigator.credentials.create({publicKey:{challenge:new TextEncoder().encode(ch),rp:{name:'Aptelecom Retail',id:location.hostname},user:{id:new TextEncoder().encode(String(emp.employeeId)),name:String(emp.employeeId),displayName:emp.employeeName||String(emp.employeeId)},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged',requireResidentKey:false},attestation:'none',timeout:60000,excludeCredentials:exclude.map(id=>({type:'public-key',id:pkFromB64u(id)}))}}).catch(pkErr);
  const r=c.response;if(!r.getPublicKey)throw new Error('المتصفح قديم ولا يدعم تسجيل البصمة. حدّثه.');
  return{id:c.id,pub:pkB64std(r.getPublicKey()),cdj:pkB64u(r.clientDataJSON),ad:pkB64u(r.getAuthenticatorData())}}
 async function pkAssertion(){const c=await retailApi('pkChallenge',{kind:PK_KIND});if(c.exempt)return null;if(!c.creds.length)throw new Error('سجّل الخروج وادخل من جديد لتسجيل بصمة هذا الجهاز');return await pkGet(c.challenge,c.creds)}
@@ -734,7 +734,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261220-1750';
+const BUILD='20261220-1810';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
