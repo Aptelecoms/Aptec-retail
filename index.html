@@ -734,7 +734,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261220-1830';
+const BUILD='20261222-1600';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1002,10 +1002,10 @@ function vcPrint(){const el=$('vcRoot').querySelector('.ss-pg');if(!el)return;le
 /* ===== KPI (أوزان Agent ومدير الفرع) من Sales Dashboard ===== */
 const KP_AG=[['ga','GA',40],['pts','Points',10],['hi','Home Internet',10],['pp','Postpaid',10],['wale','Orange Cash Existing',15],['q','Quality (KYC)',15]];
 const KP_BM=[['ga','GA',30],['pts','Points',5],['hi','Home Internet',10],['pp','Postpaid',10],['wale','Orange Cash Existing',15],['prod','Productivity',15],['q','Quality (KYC)',15]];
-const KP_HI=['hw','h5g','h4gh','h4gl','adsl'],KP_KEYS=['ga','pts','pp','wale','prod'].concat(KP_HI),KP_GATE=80;
+const KP_HI=['adsl'],KP_KEYS=['ga','pts','pp','wale','prod'].concat(KP_HI),KP_GATE=80;
 let KPQ={},KPQM='',KPS={lvl:'',sel:null,q:''},KPL={};
 function kpTA(o,k){if(k==='hi'){let t=0,a=0,p=false;KP_HI.forEach(x=>{if(o[x]){p=true;t+=o[x][0]||0;a+=o[x][1]||0}});return p?[t,a]:null}return o[k]||null}
-function kpCalc(defs,o,qv){let aw=0,pt=0;const rows=defs.map(d=>{const k=d[0];let T=null,A=null,ach=null;if(k==='q'){ach=qv==null?1:Math.max(0,Math.min(1,qv/100))}else{const ta=kpTA(o,k);if(ta){T=ta[0];A=ta[1];if(T>0)ach=Math.min((A||0)/T,1)}}const pts=ach==null?null:d[2]*ach;if(ach!=null){aw+=d[2];pt+=pts}return{k,n:d[1],w:d[2],T,A,ach,pts}});const core=rows.some(r=>r.k!=='q'&&r.ach!=null);return{rows,score:(aw&&core)?pt/aw*100:null,na:rows.filter(r=>r.ach==null).length}}
+function kpCalc(defs,o,qv){let aw=0,pt=0;const rows=defs.map(d=>{const k=d[0];let T=null,A=null,ach=null;if(k==='q'){ach=qv==null?1:Math.max(0,Math.min(1,qv/100))}else{const ta=kpTA(o,k);if(ta){T=ta[0];A=ta[1];if(T>0)ach=(A||0)/T}}const pts=ach==null?null:d[2]*ach;if(ach!=null){aw+=d[2];pt+=pts}return{k,n:d[1],w:d[2],T,A,ach,pts}});const core=rows.some(r=>r.k!=='q'&&r.ach!=null);return{rows,score:(aw&&core)?pt/aw*100:null,na:rows.filter(r=>r.ach==null).length}}
 function kpAgg(list){const o={};list.forEach(s=>KP_KEYS.forEach(k=>{const v=s.o[k];if(v){const x=o[k]||(o[k]=[0,0]);x[0]+=v[0]||0;x[1]+=v[1]||0}}));return o}
 function kpBuild(){const me=SD.me,own=me?new Set(me.mine):null,m=SD.month;
  const shops=SD.shops.filter(s=>!own||own.has(s[0])).map(s=>({id:s[0],n:s[0],am:s[12]||s[3]||'—',bm:s[13]||'',o:s[14]||{}}));
@@ -1398,7 +1398,7 @@ function ssBuild(){
  const kp=SD.kpis.filter(k=>V(s.v[k[0]])[0]>0).map(k=>{const v=V(s.v[k[0]]),pr=v[2]!=null,main=pr?pjP(v):acP(v),a=acP(v),r=rank(k[0],acP,all);
   return'<div class="pl-k"><div class="pl-kh"><b>'+plEsc(k[1])+'</b><span class="pl-bd" style="background:'+plCol(main)+'">'+Math.round(main)+'%</span></div><div class="pl-m" style="margin-top:6px"><span>'+sdN(v[1])+' / '+sdN(v[0])+'</span><span>تحقيق '+Math.round(a)+'%</span></div><div class="pl-tr" style="margin-top:5px"><i style="width:'+Math.max(2,Math.min(100,a))+'%;background:'+plCol(a)+'"></i></div><div class="pl-m"><span>'+(pr?'التوقع '+sdN(v[2]):'')+'</span><span>'+(r?'ترتيب #'+r.r+'/'+r.of:'')+'</span></div></div>'}).join('');
  const ssLb=k=>{const d=(typeof SD_DEF!=='undefined'?SD_DEF:[]).find(x=>x[1]===k[0]);return d?d[0]:k[1]};
- const aks=SD.kpis.filter(k=>ag.some(a=>a[4]&&a[4][k[0]]&&a[4][k[0]][0]>0)).slice(0,8);
+ const aks=SD.kpis.filter(k=>ag.some(a=>a[4]&&a[4][k[0]]&&a[4][k[0]][0]>0));
  const pjA=(m)=>nD>0?m[1]*dim/nD:null,gaF=a=>a[4]&&a[4].ga&&a[4].ga[0]>0?a[4].ga[1]/a[4].ga[0]:-1;
  const best={};aks.forEach(k=>{let bv=-1;ag.forEach(a=>{const m=a[4]&&a[4][k[0]];if(m&&m[0]>0&&m[1]/m[0]>bv)bv=m[1]/m[0]});best[k[0]]=bv});
  const sub=['Tgt','Act','Ach','Proj'];
