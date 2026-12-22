@@ -734,7 +734,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261222-1600';
+const BUILD='20261222-1630';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1187,6 +1187,11 @@ const AC_P={Control:['كنترول','Control'],ALO:['ALO','ALO'],PREMIER:['بر�
 const AC_R=[[/Balance/i,['الرصيد أقل من 20 جنيه وقت التفعيل','Balance below 20 EGP at activation'],['اتأكد إن رصيد الخط 20 جنيه على الأقل قبل التفعيل','Make sure the line has at least 20 EGP before activating']],[/recharged/i,['خط كنترول ما اتشحنش بالمبلغ المطلوب','Control line not recharged with the required amount'],['اشحن الخط بقيمة الباقة المطلوبة وقت التفعيل','Recharge the line with the required bundle amount at activation']],[/MPI|SPI/i,['باقات MPI/SPI مش بتتحسب','MPI/SPI tariffs are not counted'],['وجّه السيلز لباقات محسوبة بدل MPI/SPI','Steer sales to counted tariffs instead of MPI/SPI']],[/suspend|Deactive/i,['خط موقوف أو غير نشط','Line suspended / deactivated'],['اتأكد إن الخط نشط قبل التسليم للعميل','Verify the line is active before handing it over']],[/RnR/i,['خط كنترول RnR','Control line is RnR'],['راجع شرط RnR قبل البيع','Check the RnR rule before selling']],[/No Data bundle/i,['مفيش باقة داتا مع الخط','No data bundle on the line'],['فعّل باقة الداتا مع خطوط الإنترنت','Activate the data bundle with internet lines']]];
 function acReason(k){const r=AC_R.find(x=>x[0].test(k));return r?{n:r[1],a:r[2]}:{n:[k,k],a:['راجع السبب مع الفريق','Review the reason with the team']}}
 function acKey(n){return String(n||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,'').replace(/abou/g,'abo')}
+function acNcBtn(a,i){return a[6]&&a[6].length?'<button class="sd-chip" onclick="acNl('+i+')" style="padding:3px 10px;color:#B0172A;font-weight:800">'+a[4]+' ▾</button>':a[4]}
+function acNlRow(a,i){if(!a[6]||!a[6].length)return'';const E=plEsc,L=(x,y)=>isEnLang()?y:x;
+ return'<tr id="acnl'+i+'" style="display:none"><td colspan="5" style="background:rgba(255,121,0,.08)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:12px">'+L('الخطوط غير المحسوبة — راجعها وفعّلها','Uncounted lines — review and fix')+' ('+a[6].length+')</b><button class="sd-chip" onclick="acNlCopy('+i+',this)">'+L('نسخ الأرقام','Copy numbers')+'</button></div><div class="tablewrap"><table><thead><tr><th>'+L('الرقم','Number')+'</th><th>'+L('المنتج','Product')+'</th><th>'+L('السبب','Reason')+'</th><th>'+L('اليوم','Day')+'</th></tr></thead><tbody>'+a[6].map(x=>'<tr><td dir="ltr"><b>'+E(x[0])+'</b></td><td>'+E(x[1])+'</td><td>'+E(x[2])+'</td><td>'+x[3]+'</td></tr>').join('')+'</tbody></table></div></td></tr>'}
+function acNl(i){const r=document.getElementById('acnl'+i);if(r)r.style.display=r.style.display==='none'?'':'none'}
+function acNlCopy(i,b){const r=document.getElementById('acnl'+i);if(!r)return;const t=[...r.querySelectorAll('tbody tr td:first-child')].map(x=>x.textContent.trim()).join('\n');const done=()=>{b.textContent=isEnLang()?'Copied':'اتنسخ'};try{navigator.clipboard.writeText(t).then(done,()=>{})}catch(_){}}
 function acFind(name){if(!ACT||ACT.empty)return null;if(!ACT._ix){ACT._ix={};ACT.shops.forEach(s=>ACT._ix[acKey(s[0])]=s)}return ACT._ix[acKey(name)]||null}
 function acDay(v){let t;if(v instanceof Date)t=v.getTime();else if(typeof v==='number')t=Math.round((v-25569)*864e5);else t=Date.parse(v);if(!isFinite(t))return null;const d=new Date(t);return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}
 function acBuild(ga,mp,mn){
@@ -1199,15 +1204,15 @@ function acBuild(ga,mp,mn){
  ga.forEach(r=>{const d=acDay(r.Act_date);if(!d||d.y!==Y||d.m!==M||!r.Product||!r['Wincash Name'])return;
   const p=String(r.Product).trim(),s=S(r['Wincash Name']),ok=String(r.Count).trim()==='Counted',pt=ok?(+r.Points||0):0;
   s.am=s.am||String(r['Area Manager']||'').trim();s.reg=s.reg||String(r['STR Region']||'').trim();
-  const aid=String(r.ID||'')+'|'+s.n,a=ag[aid]||(ag[aid]={n:String(r.Name||'').trim(),s:s.n,lines:0,pts:0,nc:0,prod:{}});
+  const aid=String(r.ID||'')+'|'+s.n,a=ag[aid]||(ag[aid]={n:String(r.Name||'').trim(),s:s.n,lines:0,pts:0,nc:0,prod:{},nl:[]});
   if(ok){s.lines++;s.pts+=pt;add(s.prod,p,pt);s.daily[d.d-1]+=pt;a.lines++;a.pts+=pt;add(a.prod,p,pt);co.lines++;co.pts+=pt;add(co.prod,p,pt);co.daily[d.d-1]+=pt;if(String(r['Summer Flag']).trim()==='Touristic')co.summer++;if(String(r['RnR Flag']).trim()==='Yes')co.rnr++}
-  else{const why=String(r['Reason of Not Counted']||'غير محدد').trim();s.nc++;a.nc++;co.nc++;s.rs[why]=(s.rs[why]||0)+1;co.reasons[why]=(co.reasons[why]||0)+1}});
+  else{const why=String(r['Reason of Not Counted']||'غير محدد').trim();s.nc++;a.nc++;co.nc++;{let dd=String(r.Dial==null?'':r.Dial).replace(/\D/g,'');if(dd.length===10)dd='0'+dd;if(dd)a.nl.push([dd,p,why,d.d])}s.rs[why]=(s.rs[why]||0)+1;co.reasons[why]=(co.reasons[why]||0)+1}});
  const mnp=(rows,off)=>rows.forEach(r=>{const n=String(r['Wincash Name']||'').trim();if(!n)return;const c=/closed/i.test(String(r.Status))?0:1;S(n).mnp[off+c]++;co.mnp[off+c]++});
  mnp(mp,0);mnp(mn,2);
  const fix=o=>{Object.keys(o).forEach(k=>{o[k][1]=r1(o[k][1])});return o};
  co.pts=r1(co.pts);co.daily=co.daily.map(r1);fix(co.prod);
  const shops=Object.values(sh).sort((a,b)=>b.pts-a.pts).map(s=>[s.n,s.am,s.reg,s.lines,r1(s.pts),s.nc,fix(s.prod),s.rs,s.daily.map(r1),s.mnp]);
- const agents=Object.values(ag).filter(a=>a.lines||a.nc).sort((a,b)=>b.pts-a.pts).map(a=>[a.n,a.s,a.lines,r1(a.pts),a.nc,fix(a.prod)]);
+ const agents=Object.values(ag).filter(a=>a.lines||a.nc).sort((a,b)=>b.pts-a.pts).map(a=>[a.n,a.s,a.lines,r1(a.pts),a.nc,fix(a.prod),a.nl]);
  return{month:Y+'-'+('0'+M).slice(-2),asOf,dim,asOfDate:Y+'-'+('0'+M).slice(-2)+'-'+('0'+asOf).slice(-2),co,shops,agents}}
 async function acUpload(){const msg=$('acMsg'),show=(t,c)=>{msg.className='status '+(c||'');msg.textContent=t;msg.style.display=''};
  const f=$('acFile').files[0];if(!f){show('اختار الملف الأول','bad');return}
@@ -1263,7 +1268,7 @@ function acHTML(){const EN=isEnLang(),L=(a,e)=>EN?e:a,E=plEsc,N=sdN;
  let title,body;
  if(lvl==='co'){title=L('ترتيب مديري المناطق (اضغط للتفاصيل)','Area managers ranking (tap for details)');body=thd(L('مدير المنطقة','Area manager'))+'<tbody>'+ACT.ams.slice().sort((a,b)=>b[2]-a[2]).map(a=>rrow(cell(a[0]+(a[5]?' · '+a[5]+L(' فرع',' br'):''),a[1],a[2],a[3]),a[0]!=='—'&&(!me||a[0]===ACS.am),'am',a[0],me&&a[0]===(me.kind==='am'?me.name:me.am))).join('')+'</tbody>'}
  else if(lvl==='am'){title=L('فروع ','Branches of ')+ACS.am;body=thd(L('الفرع','Branch'))+'<tbody>'+shops.slice().sort((a,b)=>b[4]-a[4]).map(s=>rrow(cell(s[0],s[3],s[4],s[5]),true,'br',s[0],me&&me.mine.includes(s[0]))).join('')+'</tbody>'}
- else{title=L('السيلز في ','Sales agents in ')+ACS.br;const ags=ACT.agents.filter(a=>a[1]===ACS.br).sort((a,b)=>b[3]-a[3]);body=thd(L('السيلز','Agent'))+'<tbody>'+(ags.map(a=>rrow(cell(a[0],a[2],a[3],a[4]),false,'',a[0],false)).join('')||'<tr><td colspan="5">—</td></tr>')+'</tbody>'}
+ else{title=L('السيلز في ','Sales agents in ')+ACS.br;const ags=ACT.agents.filter(a=>a[1]===ACS.br).sort((a,b)=>b[3]-a[3]);body=thd(L('السيلز','Agent'))+'<tbody>'+(ags.map((a,ai)=>rrow(cell(a[0],a[2],a[3],acNcBtn(a,ai)),false,'',a[0],false)+acNlRow(a,ai)).join('')||'<tr><td colspan="5">—</td></tr>')+'</tbody>'}
  h+='<div class="card"><h3>'+title+'</h3><div class="tablewrap"><table class="ac-rows">'+body+'</table></div></div>';
  return h+'</div>'}
 /* قسم ملاحظات التشغيل داخل خطة العمل */
