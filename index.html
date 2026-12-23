@@ -669,9 +669,11 @@ function anRender(){const L=(a,e)=>isEnLang()?e:a,R=AN_R,body=$('anBody');if(!bo
   h+='</div></div><div id="anCell"></div>'}
  h+='</div>';
  /* الفروع اللي ما اتزارتش */
- h+='<div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">'+L('الفروع اللي ما اتزارتش في الفترة','Branches not visited in the period')+'</h3>';
+ h+='<div class="card" style="margin-top:14px"><h3 style="margin:0 0 4px">'+L('الفروع اللي ما اتزارتش في الفترة','Branches not visited in the period')+' ('+unv.length+')</h3><p class="muted" style="margin:0 0 6px">'+L('اضغط على اسم مدير المنطقة تشوف فروعه.','Tap an area manager to see their branches.')+'</p>';
  if(!unv.length)h+='<div style="color:#3DCB7A;font-weight:700">'+L('كل الفروع اتزارت','All branches were visited')+'</div>';
- else h+=unv.map(b=>'<span style="display:inline-block;border:1px solid #B0172A;border-radius:8px;padding:3px 10px;margin:3px;font-size:13px">'+esc(b.branchName)+' <span class="muted" style="font-size:11px">· '+esc(AMN(b))+'</span></span>').join('');
+ else{const byAm={};unv.forEach(b=>{(byAm[AMN(b)]=byAm[AMN(b)]||[]).push(b)});
+  Object.keys(byAm).sort((x,y)=>x.localeCompare(y,'ar')).forEach(n=>{const l=byAm[n];
+   h+='<details'+(amSel?' open':'')+' style="border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:0 12px"><summary style="cursor:pointer;padding:10px 0;font-weight:700;display:flex;justify-content:space-between;gap:10px"><span>▾ '+esc(n)+'</span><span style="color:#B0172A">'+l.length+' '+L('فرع','branches')+'</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:0 0 12px">'+l.map(b=>'<div style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px">'+esc(b.branchName)+(b.branchManager?'<div class="muted" style="font-size:11px">'+esc(b.branchManager)+'</div>':'')+'</div>').join('')+'</div></details>'})}
  h+='</div>';
  /* اقتراحات */
  const sug=[];
@@ -809,7 +811,7 @@ function trAttrs(el){if(LANG!=='en'||!el.getAttribute)return;['placeholder','tit
 function trTree(root){if(LANG!=='en')return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>n.nodeType===1&&(/^(SCRIPT|STYLE)$/.test(n.tagName)||n.dataset&&n.dataset.notr)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){n.nodeType===3?trNode(n):trAttrs(n)}}
 function restoreAr(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3){if(n.__ar!==undefined){n.nodeValue=n.__ar;n.__ar=undefined;n.__tr=undefined}}else if(n.__arA){for(const a in n.__arA)n.setAttribute(a,n.__arA[a]);n.__arA=undefined}}}
 let trBusy=false;const trObs=new MutationObserver(ms=>{if(LANG!=='en'||trBusy)return;trBusy=true;try{ms.forEach(m=>{if(m.type==='characterData'){if(!(m.target.parentElement&&m.target.parentElement.closest('[data-notr]')))trNode(m.target)}else if(m.type==='attributes'){if(!(m.target.closest&&m.target.closest('[data-notr]')))trAttrs(m.target)}else m.addedNodes.forEach(x=>{if(x.nodeType===3){if(!(x.parentElement&&x.parentElement.closest('[data-notr]')))trNode(x)}else if(x.nodeType===1&&!x.closest('[data-notr]')&&!(x.dataset&&x.dataset.notr))trTree(x)})})}finally{trBusy=false}});
-function applyLang(){try{homeTop10()}catch(_){}try{rpRender()}catch(_){}const en=LANG==='en';document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+function applyLang(){try{localStorage.setItem('lang',LANG)}catch(_){}try{homeTop10()}catch(_){}try{rpRender()}catch(_){}const en=LANG==='en';document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
  if(en){trTree(document.body)}else restoreAr();
  document.querySelectorAll('.langBtn').forEach(b=>b.textContent=en?'عربي':'EN');
  try{localStorage.setItem('lang',LANG)}catch(_){}
@@ -822,7 +824,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261223-1730';
+const BUILD='20261223-1750';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
