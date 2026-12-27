@@ -824,7 +824,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261227-1630';
+const BUILD='20261227-1710';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1224,9 +1224,9 @@ function kpDraw(){const R=$('kpIn');if(!R||!SD||SD.empty)return;const B=kpBuild(
  R.innerHTML=h;if(LANG==='en')trTree(R)}
 /* ===== Performance vs Win & Lose (أدمن بس): الصرف المستحق لكل فرع حسب نسبة الـ KPI ونوعه ===== */
 const WL_AMT={OB:10560,EXP:13640,FR:20240},WL_TN={OB:'OB',EXP:'Express',FR:'Franchise'};
-let WLS={all:false};
+let WLS={all:false,t:'ALL'};
 function wlType(n){n=String(n||'').trim();return /^OB(?![A-Za-z])/i.test(n)?'OB':/^EXP(?![A-Za-z])/i.test(n)?'EXP':/^Fr(?![A-Za-z])/i.test(n)?'FR':''}
-function wlCalc(){const rows=[];kpBuild().shops.forEach(s=>{const t=wlType(s.n);if(!t)return;const sc=s.c.score,amt=WL_AMT[t];
+function wlCalc(){const rows=[];kpBuild().shops.forEach(s=>{const t=wlType(s.n);if(!t||(WLS.t!=='ALL'&&WLS.t!==t))return;const sc=s.c.score,amt=WL_AMT[t];
  if(sc==null){rows.push({n:s.n,am:s.am,t,amt,sc:null,pay:null,lost:null,extra:null});return}
  const pay=sc<KP_GATE?0:amt*sc/100;rows.push({n:s.n,am:s.am,t,amt,sc,pay,lost:Math.max(0,amt-pay),extra:Math.max(0,pay-amt)})});return rows}
 const wlF=x=>x==null?'—':Math.round(x).toLocaleString('en-US');
@@ -1235,13 +1235,18 @@ function wlHTML(){if(!SD||!SD.isAdmin)return '';const all=wlCalc(),rows=all.filt
  const sum=k=>rows.reduce((x,r)=>x+(r[k]||0),0),gain=rows.filter(r=>r.pay>0).sort((a,b)=>b.pay-a.pay).slice(0,5),lose=rows.filter(r=>r.lost>0).sort((a,b)=>b.lost-a.lost).slice(0,5);
  const mc=(l,v,c)=>'<div class="pl-k"><div class="muted" style="font-size:12px">'+l+'</div><div class="pl-v" dir="ltr" style="color:'+c+'">'+wlF(v)+'</div></div>';
  let h='<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">Performance vs Win &amp; Lose</h3><div class="muted" style="font-size:12px">'+esc(SD.month||'')+' · '+rows.length+' فرع (OB / Express / Franchise) · الصرف = المبلغ × KPI، صفر تحت '+KP_GATE+'%، ومن غير سقف فوق 100%</div></div><div class="row" style="gap:6px"><button class="secondary" style="padding:6px 12px" onclick="wlSet(!WLS.all)">'+(WLS.all?'إخفاء كل الفروع':'عرض كل الفروع')+'</button><button class="primary" style="padding:6px 12px" onclick="wlExport(this)">تصدير إكسل</button></div></div>'
+  +'<div class="sd-bar" style="margin-top:10px"><b>نوع الفرع</b>'+[['ALL','الكل'],['OB','OB'],['EXP','Express'],['FR','Franchise']].map(x=>'<button class="sd-chip'+(WLS.t===x[0]?' on':'')+'" onclick="wlType_(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>'
   +'<div class="pl-ks" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:12px">'+mc('إجمالي المكسب (المصروف)',sum('pay'),'#1F7A47')+mc('إجمالي الخسارة (الضايع)',sum('lost'),'#B0172A')+mc('إضافي فوق 100%',sum('extra'),'#ff7900')+'</div>'
   +(nd?'<div class="muted" style="font-size:12px;margin-top:8px">'+nd+' فرع مفيش له بيانات KPI فمش داخل في الحساب.</div>':'')+'</div>';
  h+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;color:#1F7A47">أعلى 5 فروع مكسبانا</h3>'+(gain.length?wlTbl(gain,'extra','إضافي','#1F7A47'):'<p class="muted">لا يوجد</p>')+'</div>';
  h+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;color:#B0172A">أعلى 5 فروع مخسرانا</h3>'+(lose.length?wlTbl(lose,'lost','خسر','#B0172A'):'<p class="muted">لا يوجد</p>')+'</div>';
+ {const g={};rows.forEach(r=>{const k=r.am||'—';(g[k]=g[k]||[]).push(r)});
+  const ams=Object.keys(g).map(k=>{const l=g[k],s=f=>l.reduce((x,r)=>x+(r[f]||0),0);return{n:k,c:l.length,kpi:l.reduce((x,r)=>x+r.sc,0)/l.length,pay:s('pay'),lost:s('lost'),extra:s('extra')}}).sort((a,b)=>b.pay-a.pay);
+  h+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">مديرو المناطق ('+ams.length+')</h3><div class="tablewrap"><table><thead><tr><th>مدير المنطقة</th><th>الفروع</th><th>متوسط KPI</th><th>كسب</th><th>خسر</th><th>إضافي</th></tr></thead><tbody>'+ams.map(a=>'<tr><td style="font-weight:800">'+esc(a.n)+'</td><td>'+a.c+'</td><td dir="ltr" style="font-weight:800;color:'+plCol(a.kpi)+'">'+kpP(a.kpi)+'%</td><td dir="ltr" style="font-weight:800">'+wlF(a.pay)+'</td><td dir="ltr" style="color:#B0172A">'+(a.lost>0?wlF(a.lost):'—')+'</td><td dir="ltr" style="color:#1F7A47">'+(a.extra>0?'+'+wlF(a.extra):'—')+'</td></tr>').join('')+'<tr style="border-top:2px solid #d5d9e2;font-weight:900"><td>الإجمالي</td><td>'+rows.length+'</td><td></td><td dir="ltr">'+wlF(sum('pay'))+'</td><td dir="ltr" style="color:#B0172A">'+wlF(sum('lost'))+'</td><td dir="ltr" style="color:#1F7A47">+'+wlF(sum('extra'))+'</td></tr></tbody></table></div></div>'}
  if(WLS.all){const l=all.slice().sort((a,b)=>a.n.localeCompare(b.n));
   h+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">كل الفروع ('+l.length+')</h3><div class="tablewrap"><table><thead><tr><th>الفرع</th><th>مدير المنطقة</th><th>النوع</th><th>المبلغ الكامل</th><th>KPI</th><th>كسب</th><th>خسر</th><th>إضافي</th></tr></thead><tbody>'+l.map(r=>'<tr><td style="font-weight:800">'+esc(r.n)+'</td><td>'+esc(r.am||'—')+'</td><td>'+WL_TN[r.t]+'</td><td dir="ltr">'+wlF(r.amt)+'</td><td dir="ltr" style="font-weight:800;color:'+plCol(r.sc)+'">'+(r.sc==null?'—':kpP(r.sc)+'%')+'</td><td dir="ltr" style="font-weight:800">'+wlF(r.pay)+'</td><td dir="ltr" style="color:#B0172A">'+(r.lost>0?wlF(r.lost):'—')+'</td><td dir="ltr" style="color:#1F7A47">'+(r.extra>0?'+'+wlF(r.extra):'—')+'</td></tr>').join('')+'</tbody></table></div></div>'}
  return h}
+function wlType_(t){WLS.t=t;const R=$('wlIn');if(R)R.innerHTML=wlHTML()}
 function wlSet(v){WLS.all=v;const R=$('wlIn');if(R)R.innerHTML=wlHTML()}
 async function wlExport(btn){const all=wlCalc().sort((a,b)=>a.n.localeCompare(b.n));if(!all.length)return;const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز...';
  try{await loadExcelJS();const wb=new ExcelJS.Workbook();wb.creator='Aptelecom Retail';const ws=wb.addWorksheet('Win & Lose',{views:[{rightToLeft:true,state:'frozen',ySplit:1}]});
