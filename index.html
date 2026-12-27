@@ -325,6 +325,7 @@ $('reportMonth').value=monthKey(new Date());$('reportMonth').addEventListener('c
 refreshDashboard();
 </script><script>
 /* ===== v2: تسجيل دخول + ربط كامل بالسيرفر ===== */
+var RSK='rs_v1';(function(){try{if(sessionStorage.getItem('rt'))return;const o=JSON.parse(localStorage.getItem(RSK)||'null');if(o&&o.t&&o.m&&Date.now()-o.at<21000000){sessionStorage.setItem('rt',o.t);sessionStorage.setItem('rm',o.m)}else localStorage.removeItem(RSK)}catch(_){}})();
 var SRV={attendance:[],visits:[],coverage:[]},TOKEN=sessionStorage.getItem('rt')||'',ME=null,CVID=null;
 try{ME=JSON.parse(sessionStorage.getItem('rm')||'null')}catch(e){}
 const IS_ADMIN=()=>!!ME&&ME.isAdmin===true;
@@ -342,7 +343,7 @@ async function retailApiOnce(action,payload={}){
  const j=await r.json();
  if(!j.success){if(j.code==='AUTH'){logout()}throw new Error(j.message||'فشلت العملية')}
  return j.data}
-function logout(){try{Object.keys(localStorage).filter(k=>k.indexOf('sdc_')===0||k.indexOf('acc_')===0||k.indexOf('rp_')===0||k.indexOf('rq_')===0).forEach(k=>localStorage.removeItem(k))}catch(_){}window.__srvOk=false;RQ=null;RQT=0;SD=null;{const h_=document.getElementById('homeTop10');if(h_)h_.innerHTML=''}SDINIT=0;ACT=null;ACTTRIED=false;ACTERR='';TOKEN='';ME=null;sessionStorage.removeItem('rt');sessionStorage.removeItem('rm');SRV={attendance:[],visits:[],coverage:[]};$('loginGate').style.display='grid';$('lgPin').value='';refreshDashboard()}
+function logout(){try{Object.keys(localStorage).filter(k=>k.indexOf('sdc_')===0||k.indexOf('acc_')===0||k.indexOf('rp_')===0||k.indexOf('rq_')===0).forEach(k=>localStorage.removeItem(k))}catch(_){}window.__srvOk=false;RQ=null;RQT=0;SD=null;{const h_=document.getElementById('homeTop10');if(h_)h_.innerHTML=''}SDINIT=0;ACT=null;ACTTRIED=false;ACTERR='';TOKEN='';ME=null;vdClear();VD_ON=false;try{localStorage.removeItem(RSK)}catch(_){}sessionStorage.removeItem('rt');sessionStorage.removeItem('rm');SRV={attendance:[],visits:[],coverage:[]};$('loginGate').style.display='grid';$('lgPin').value='';refreshDashboard()}
 const PK_KIND=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)?'mobile':'desktop';
 const pkB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const pkB64std=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -364,7 +365,7 @@ async function doLogin(){
  const id=$('lgId').value.trim(),pin=$('lgPin').value.trim();
  if(!id||!pin){$('lgMsg').textContent='اكتب الكود والـ PIN';return}
  $('lgBtn').disabled=true;$('lgMsg').textContent='جارٍ التحقق...';
- try{const r=await retailApi('login',{employeeId:id,pin});if(r.pk){const mine=r.pk.creds.filter(c=>c.kind===PK_KIND).map(c=>c.id);let f;if(mine.length){$('lgMsg').textContent='أكّد ببصمتك أو وجهك...';f=await retailApi('pkFinish',{mode:'assert',kind:PK_KIND,cred:await pkGet(r.pk.challenge,mine)})}else{$('lgMsg').textContent='أول مرة على الجهاز: سجّل بصمتك أو وجهك...';f=await retailApi('pkFinish',{mode:'enroll',kind:PK_KIND,cred:await pkMake(r.pk.challenge,r.employee,r.pk.creds.map(c=>c.id))})}r.token=f.token;r.employee=f.employee}TOKEN=r.token;ME=r.employee;sessionStorage.setItem('rt',TOKEN);sessionStorage.setItem('rm',JSON.stringify(ME));await startApp()}
+ try{const r=await retailApi('login',{employeeId:id,pin});if(r.pk){const mine=r.pk.creds.filter(c=>c.kind===PK_KIND).map(c=>c.id);let f;if(mine.length){$('lgMsg').textContent='أكّد ببصمتك أو وجهك...';f=await retailApi('pkFinish',{mode:'assert',kind:PK_KIND,cred:await pkGet(r.pk.challenge,mine)})}else{$('lgMsg').textContent='أول مرة على الجهاز: سجّل بصمتك أو وجهك...';f=await retailApi('pkFinish',{mode:'enroll',kind:PK_KIND,cred:await pkMake(r.pk.challenge,r.employee,r.pk.creds.map(c=>c.id))})}r.token=f.token;r.employee=f.employee}TOKEN=r.token;ME=r.employee;sessionStorage.setItem('rt',TOKEN);sessionStorage.setItem('rm',JSON.stringify(ME));try{localStorage.setItem(RSK,JSON.stringify({t:TOKEN,m:JSON.stringify(ME),at:Date.now()}))}catch(_){}await startApp()}
  catch(e){$('lgMsg').textContent=e.message}
  finally{$('lgBtn').disabled=false}}
 const IS_BM=()=>!!ME&&/branch manager/i.test(ME.role||'');
@@ -433,6 +434,23 @@ function renderOpenBanner(){
  b.innerHTML=h}
 {const __rd=refreshDashboard;refreshDashboard=function(){const r=__rd.apply(this,arguments);try{renderFullBoard()}catch(_){}try{renderOpenBanner()}catch(_){}return r}}
 setInterval(()=>{try{renderOpenBanner()}catch(_){}},300000);
+/* ===== مسودة الزيارة: لو التليفون قفل الصفحة وهو بيفتح الكاميرا/الجاليري، نرجّع التقييمات والصور بعد الدخول ===== */
+const VD_TTL=12*3600*1000;let VD_T=null,VD_ON=false;
+function vdKey(){return ME&&ME.employeeId?'vd_'+ME.employeeId:''}
+function vdSave(){const k=vdKey();if(!k||!VD_ON)return;try{const r={};document.querySelectorAll('#checklist .checkitem').forEach(row=>{const i=row.dataset.index,c=row.querySelector('input:checked'),n=row.querySelector('textarea');if((c&&c.value)||(n&&n.value))r[i]={r:c?c.value:'',n:n?n.value:''}});
+ const d={at:Date.now(),b:$('branchSelect').value,sh:$('shiftIn').value,nt:$('visitNote').value,r,p:PHOTOS};if(!Object.keys(r).length&&!d.nt&&!Object.keys(PHOTOS).length){localStorage.removeItem(k);return}localStorage.setItem(k,JSON.stringify(d))}catch(_){}}
+function vdSoon(){clearTimeout(VD_T);VD_T=setTimeout(vdSave,400)}
+function vdClear(){const k=vdKey();if(k)try{localStorage.removeItem(k)}catch(_){}}
+function vdRestore(){const k=vdKey();if(!k)return;VD_ON=true;let d=null;try{d=JSON.parse(localStorage.getItem(k)||'null')}catch(_){}
+ if(!d||Date.now()-d.at>VD_TTL){vdClear();return}
+ try{if(d.b!==''&&$('branchSelect').querySelector('option[value="'+d.b+'"]'))$('branchSelect').value=d.b;if(d.sh)$('shiftIn').value=d.sh;if(d.nt)$('visitNote').value=d.nt;
+  Object.keys(d.r||{}).forEach(i=>{const x=d.r[i],row=document.querySelector('#checklist .checkitem[data-index="'+i+'"]');if(!row)return;
+   if(x.r){const rd=[...row.querySelectorAll('input[type=radio]')].find(e=>e.value===x.r);if(rd){rd.checked=true;row.querySelector('.item-note').classList.toggle('show',x.r==='سيئة')}}
+   const ta=row.querySelector('textarea');if(ta&&x.n)ta.value=x.n});
+  Object.keys(d.p||{}).forEach(i=>{const dv=document.querySelector('#checklist .ph[data-ph="'+i+'"]');if(!dv||!d.p[i])return;PHOTOS[i]=d.p[i];const im=dv.querySelector('img');im.src=d.p[i];im.style.display='';dv.querySelector('.ph-x').style.display='';dv.querySelector('span').textContent='تغيير الصورة'});
+  updateScore();const m=$('visitMsg');if(m&&Object.keys(d.r||{}).length){m.textContent='رجّعنا تقييمات زيارتك اللي كنت بتملاها. اضغط "تحديد موقعي للزيارة" تاني وكمّل.';m.className='status good'}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)vdSave()});window.addEventListener('pagehide',vdSave);
+document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#visit'))vdSoon()},true);document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#visit'))vdSoon()},true);
 async function startApp(){
  $('loginGate').style.display='none';setTimeout(()=>{try{loadSalesDash();loadActDash()}catch(_){}},0)
  $('lgMsg').textContent='';
@@ -448,7 +466,7 @@ async function startApp(){
    DATA.branches.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+(b.region?' — '+b.region:'');sel.appendChild(o)})});
   $('branchCount').textContent=DATA.branches.length;
   if(!bs.length)setMsg('attMsg','مفيش فروع مربوطة بحسابك. كلّم الإدارة.','bad')}catch(e){setMsg('attMsg',e.message,'bad')}
- applyRoleChecklist();loadMiniBoard();try{rpRender()}catch(_){}setTimeout(()=>{try{loadRequests()}catch(_){}},4000);
+ applyRoleChecklist();try{vdRestore()}catch(_){}loadMiniBoard();try{rpRender()}catch(_){}setTimeout(()=>{try{loadRequests()}catch(_){}},4000);
  loadReport()}
 async function loadReport(){
  if(!TOKEN)return;
@@ -508,7 +526,7 @@ async function saveVisit(){
  CVID=CVID||(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
  try{msg('جارٍ تأكيد موقعك الحالي...','');const fp=await new Promise((ok,no)=>gps(ok,e=>no(new Error(e))));msg('أكّد ببصمتك أو وجهك...','');const pk=await pkAssertion();msg('جارٍ إرسال الزيارة...','');const r=await retailApi('submitVisit',{pk,clientVisitId:CVID,branchId:b.name,latitude:fp.lat,longitude:fp.lng,accuracy:fp.accuracy,startLatitude:visitCoords.lat,startLongitude:visitCoords.lng,
    type:IS_BM()?'mini':'full',fillSec:Math.round((Date.now()-(window.CL_T0||Date.now()))/1000),shiftIn:$('shiftIn').value,note:$('visitNote').value,ratings:ratings.map(x=>({section:(x.group||'')+' / '+(x.section||''),item:x.item,rating:x.rating,note:x.note}))},t=>msg(t,''));
-  const base=(r.message||'تم الحفظ')+' — التقييم: '+r.percent+'% — جيدة '+r.good+' / سيئة '+r.bad+' / NA '+r.na;msg(base,'good');CVID=null;window.CL_T0=Date.now();loadReport();
+  const base=(r.message||'تم الحفظ')+' — التقييم: '+r.percent+'% — جيدة '+r.good+' / سيئة '+r.bad+' / NA '+r.na;msg(base,'good');CVID=null;window.CL_T0=Date.now();vdClear();loadReport();
   const ph=r.duplicate?[]:ratings.filter(x=>x.rating==='سيئة'&&PHOTOS[x.index]).map(x=>({item:x.item,note:x.note,image:PHOTOS[x.index]}));
   if(ph.length){PH_PEND={visitId:r.visitId,list:ph,base};await phUpload()}}
  catch(e){msg('تعذر حفظ الزيارة: '+e.message+' — اضغط حفظ تاني، مش هيتكرر.','bad')}
@@ -824,7 +842,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261227-1710';
+const BUILD='20261227-1800';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
