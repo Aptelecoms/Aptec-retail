@@ -843,7 +843,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261227-1700';
+const BUILD='20261227-1745';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1191,7 +1191,7 @@ async function wqSave(){const D=WQ.d,f=WQ.f||{},msg=$('wqMsg'),say=(t,c)=>{WQ.ms
  const [w,c,s,i,k]=nums.map(Number);if(s>c||i>c||k>c)return say('الإمضاءات والبطاقات والعقود الكاملة لازم تكون أقل من أو تساوي عدد العقود الفعلية','bad');
  const bid=f.b||(D.canFill[0]||{}).branchId;if(!bid)return;
  const btn=$('wqSaveBtn');if(btn)btn.disabled=true;say('جاري الحفظ...','');
- try{await retailApi('saveWalletQuality',{branchId:bid,wallets:w,contracts:c,signed:s,idValid:i,complete:k});WQ.msg='تم حفظ فورم اليوم ✔';WQ.msgc='good';WQ.f=null;WQ.loaded=false;WQ.busy=false;await wqLoad()}
+ try{await retailApi('saveWalletQuality',{branchId:bid,wallets:w,contracts:c,signed:s,idValid:i,complete:k});WQ.msg='تم حفظ فورم اليوم ✔';WQ.msgc='good';WQ.f=null;WQ.loaded=false;WQ.busy=false;await wqLoad();WQ.f=null;wqPaint()}
  catch(e){say(e.message||String(e),'bad');if(btn)btn.disabled=false}}
 function wqFormCard(D){const fb=D.canFill||[];if(!fb.length)return '';
  const sel=(WQ.f&&WQ.f.b)||fb[0].branchId,ex=(D.today_rows||[]).find(r=>r.branchId===sel);
