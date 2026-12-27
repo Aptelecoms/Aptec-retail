@@ -843,7 +843,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261227-1620';
+const BUILD='20261227-1700';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1025,7 +1025,7 @@ function slShowAllowed(){return !!ME}
 let LSD={pick:'',d:null,map:{},at:0,err:'',date:'',type:'ALL',am:'ALL',open:null,br:'',slot:'',msg:'',msgc:'',busy:false,ld:false};
 const LS_COL={ok:'#3DCB7A',late:'#ff7900',miss:'#B0172A',open:'#ff7900',cur:'#378ADD',fut:'#c9ced8'};
 const LS_TXT={ok:'في الميعاد',late:'متأخر',miss:'فاتت',open:'مفتوحة',cur:'جارية',fut:'لسه'};
-const lsP2=n=>('0'+n).slice(-2),lsT=m=>lsP2(Math.floor(m/60))+':'+lsP2(m%60),lsLbl=s=>{const a=s.id.split('-');return a[0]+'–'+a[1]};
+const lsP2=n=>('0'+n).slice(-2),lsH12=h=>((h%12)||12)+(h<12||h===24?' ص':' م'),lsT=m=>{const h=Math.floor(m/60),mi=m%60;return ((h%12)||12)+(mi?':'+lsP2(mi):':00')+(h<12||h===24?' ص':' م')},lsLbl=s=>{const a=s.id.split('-');return lsH12(+a[0])+'–'+lsH12(+a[1])};
 function lsToday(){return LSD.d&&LSD.date===LSD.d.today}
 function lsNow(){return LSD.d?LSD.d.nowMin+Math.floor((Date.now()-LSD.at)/60000):0}
 function lsRec(b,s){return LSD.map[b+'|'+s]||null}
