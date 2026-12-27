@@ -443,7 +443,7 @@ async function startApp(){
  
  try{const bs=await retailApi('getBranches');
   /* القايمة بتتبني من السيرفر: كل مستخدم يشوف فروعه بس */
-  DATA.branches=bs.map(b=>({name:String(b.branchId),kind:'',region:b.region||'',governorate:b.region||'',city:'',address:b.region||'',sector:b.region||'',hasCoordinates:b.hasCoordinates}));
+  DATA.branches=bs.map(b=>({name:String(b.branchId),kind:'',region:b.region||'',governorate:b.region||'',city:'',address:b.region||'',sector:b.region||'',hasCoordinates:b.hasCoordinates,wq:!!b.wq}));
   ['branchSelect','attBranch'].forEach(id=>{const sel=$(id);[...sel.options].forEach(o=>{if(o.value!=='')o.remove()});
    DATA.branches.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.name+(b.region?' — '+b.region:'');sel.appendChild(o)})});
   $('branchCount').textContent=DATA.branches.length;
@@ -824,7 +824,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261223-1750';
+const BUILD='20261227-1500';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -998,6 +998,8 @@ async function sdUpload(){const msg=$('sdMsg'),show=(t,c)=>{msg.className='statu
 /* ===== Van & Cash Shop (ملف cashshop and van dashboard) ===== */
 const VC_IDS=['ceo','salah','dev','dr-tarek','am03','am08','am09'];
 let SLV='',VC=null,VCT=false,VCERR='',VCS={tab:'ov',type:'ALL',shop:0};
+function wqEligible(){return !!(DATA&&DATA.branches&&DATA.branches.some(b=>b.wq))}
+function slShowAllowed(){return vcAllowed()||wqEligible()}
 function vcAllowed(){return !!(ME&&VC_IDS.indexOf(String(ME.employeeId||'').trim().toLowerCase())>=0)}
 function vcN(x){return x==null||!isFinite(x)?'—':Math.round(x).toLocaleString('en-US')}
 function vcP(a,t){return t>0?a/t*100:null}
@@ -1036,30 +1038,102 @@ async function vcLoad(force){if(!ME||!vcAllowed()||(VCT&&!force))return;VCT=true
  try{const d=await retailApi('getVcData'),t=JSON.stringify(d);VCERR='';if(t!==cached||!VC||force){VC=d;try{localStorage.setItem(key,t)}catch(_){}}}catch(e){VCERR=e.message;VCT=false}
  slRefresh()}
 function slLandHTML(){const tile=(ic,t,s,fn)=>'<button class="vc-tile" onclick="'+fn+'"><div class="vc-ic">'+ic+'</div><div class="vc-t">'+t+'</div><div class="vc-s">'+s+'</div></button>';
- const sdSub=SD&&!SD.empty?esc((SD.month||'')+' · حتى يوم '+(SD.asOf||'—')):'مبيعات الفروع والخطة',vcSub=VC&&!VC.empty?esc((VC.month||'')+' · حتى يوم '+(VC.asOf||'—')):(VC&&VC.empty?'لسه مفيش ملف':'جاري التحميل...'),ocSub=OC&&!OC.empty?esc((OC.month||'')+' · حتى يوم '+(OC.asOf||'—')):(OC&&OC.empty?'لسه مفيش ملف':'جاري التحميل...');
+ const sdSub=SD&&!SD.empty?esc((SD.month||'')+' · حتى يوم '+(SD.asOf||'—')):'مبيعات الفروع والخطة',vcSub=!vcAllowed()?'فورم جودة المحافظ':VC&&!VC.empty?esc((VC.month||'')+' · حتى يوم '+(VC.asOf||'—')):(VC&&VC.empty?'لسه مفيش ملف':'جاري التحميل...'),ocSub=OC&&!OC.empty?esc((OC.month||'')+' · حتى يوم '+(OC.asOf||'—')):(OC&&OC.empty?'لسه مفيش ملف':'جاري التحميل...');
  return '<div class="card"><h2 style="margin:0 0 12px">المبيعات</h2><div class="vc-tiles">'+tile('📊','Retail',sdSub,"slGo('sd')")+tile('🚚','Van &amp; Cash Shop',vcSub,"slGo('vc')")+'</div></div>'}
-function slShow(){const L=$('slLand'),B=$('slBack'),V=$('vcRoot'),S=$('slSd'),O=$('ocRoot');if(!L)return;const ok=vcAllowed();if(!ok)SLV='sd';if(SLV==='oc'&&!ocAllowed())SLV='';
+function slShow(){const L=$('slLand'),B=$('slBack'),V=$('vcRoot'),S=$('slSd'),O=$('ocRoot');if(!L)return;const ok=slShowAllowed();if(!ok)SLV='sd';if(SLV==='oc'&&!ocAllowed())SLV='';
  L.style.display=ok&&!SLV?'':'none';B.style.display=ok&&SLV&&SLV!=='sd'?'':'none';V.style.display=SLV==='vc'?'':'none';O.style.display=SLV==='oc'?'':'none';S.style.display=SLV==='sd'?'':'none';
  if(ok&&!SLV){L.innerHTML=slLandHTML();if(!VC&&!VCT)vcLoad();if(ocAllowed()&&!OC&&!OCT)ocLoad();if(LANG==='en')trTree(L)}
  if(ok&&SLV)B.innerHTML='<div class="card" style="padding:8px 12px;margin-bottom:10px"><button class="secondary" onclick="slGo(\'\')">← المبيعات</button></div>';
  if(SLV==='vc'){if(!VC&&!VCT)vcLoad();vcRender()}
  if(SLV==='oc'){if(!OC&&!OCT)ocLoad();ocRender()}}
 function slGo(v){SLV=v;slShow();try{window.scrollTo(0,0)}catch(_){}}
-function slRefresh(){if(!$('slLand'))return;if(SLV==='vc')vcRender();else if(SLV==='oc')ocRender();else if(!SLV&&vcAllowed())$('slLand').innerHTML=slLandHTML()}
+function slRefresh(){if(!$('slLand'))return;if(SLV==='vc')vcRender();else if(SLV==='oc')ocRender();else if(!SLV&&slShowAllowed())$('slLand').innerHTML=slLandHTML()}
 function vcSet(o){Object.assign(VCS,o);vcRender()}
 function vcOpen(i){vcSet({tab:'ss',shop:i})}
 function vcCol(p){return plCol(p)}
 function vcBadge(p){return '<span class="pl-bd" style="background:'+vcCol(p)+'">'+vcPt(p)+'</span>'}
 function vcSum(list,k){return list.reduce((a,s)=>[a[0]+s[k][0],a[1]+s[k][1],a[2]+s[k][2]],[0,0,0])}
 function vcRender(){const R=$('vcRoot');if(!R||SLV!=='vc')return;
+ if(!vcAllowed()){R.innerHTML='<div class="card" style="margin-bottom:14px"><h2 style="margin:0">Van &amp; Cash Shop</h2><div class="muted">جودة المحافظ</div></div>'+wqHTML();return}
  if(!VC){R.innerHTML=VCERR?'<div class="status bad">تعذر تحميل البيانات: '+esc(VCERR)+'</div>':'<div class="card" style="text-align:center;padding:30px"><div class="sd-spin"></div><div class="muted" style="margin-top:10px">جاري تحميل البيانات...</div></div>';if(LANG==='en')trTree(R);return}
  let h='';
  if(VC.isUploader)h+='<div class="card" style="margin-bottom:14px"><h3>رفع ملف cashshop and van dashboard</h3><p class="muted">اختار الملف الشهري (xlsb أو xlsx). الملف بيتقرأ على جهازك وبيترفع الملخص بس، والرفع الجديد بيمسح القديم.</p><div class="row"><input type="file" id="vcFile" accept=".xlsb,.xlsx,.xlsm"><button class="primary" onclick="vcUpload()">رفع وتحديث التاب</button></div><div id="vcMsg" class="status" style="display:none"></div><div class="muted" style="font-size:12px;margin-top:10px">ملف Activation: مكانه محجوز لحد ما الملف يتبعت.</div></div>';
  if(VC.empty){R.innerHTML=h+'<div class="card"><h3>Van &amp; Cash Shop</h3><p class="muted">'+(VC.isUploader?'لسه ماترفعش ملف. ارفع cashshop and van dashboard من الكارت اللي فوق.':'لسه مفيش بيانات. كلّم الإدارة.')+'</p></div>';if(LANG==='en')trTree(R);return}
  h+='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Van &amp; Cash Shop</h2><div class="muted">'+esc(VC.month||'')+' · حتى يوم '+(VC.asOf||'—')+(VC.uploadedAt?' · آخر رفع: '+new Date(VC.uploadedAt).toLocaleString('en-GB'):'')+'</div></div></div>';
- h+='<div class="sd-tabs">'+[['ov','نظرة عامة'],['ag','المندوبين'],['ss','ملخص الشوب'],['ac','Activation']].map(t=>'<button class="sd-tab'+(VCS.tab===t[0]?' on':'')+'" onclick="vcSet({tab:\''+t[0]+'\'})">'+t[1]+'</button>').join('')+'</div></div>';
- h+=VCS.tab==='ag'?vcAgents():VCS.tab==='ss'?vcShop():VCS.tab==='ac'?'<div class="card" style="text-align:center;padding:30px"><div style="font-size:28px">⏳</div><h3 style="margin:8px 0 4px">ملف الأكتيفيشن لسه ما اترفعش</h3><p class="muted">هيظهر هنا أول ما يتبعت ويترفع.</p></div>':vcOverview();
+ h+='<div class="sd-tabs">'+[['ov','نظرة عامة'],['ag','المندوبين'],['ss','ملخص الشوب'],['ac','Activation'],['wq','جودة المحافظ']].map(t=>'<button class="sd-tab'+(VCS.tab===t[0]?' on':'')+'" onclick="vcSet({tab:\''+t[0]+'\'})">'+t[1]+'</button>').join('')+'</div></div>';
+ h+=VCS.tab==='wq'?wqHTML():VCS.tab==='ag'?vcAgents():VCS.tab==='ss'?vcShop():VCS.tab==='ac'?'<div class="card" style="text-align:center;padding:30px"><div style="font-size:28px">⏳</div><h3 style="margin:8px 0 4px">ملف الأكتيفيشن لسه ما اترفعش</h3><p class="muted">هيظهر هنا أول ما يتبعت ويترفع.</p></div>':vcOverview();
  R.innerHTML=h;if(LANG==='en')trTree(R)}
+/* ===== Van & Cash Shop › جودة المحافظ ===== */
+let WQ={d:null,err:'',busy:false,loaded:false,from:'',to:'',br:'',f:null,msg:'',msgc:''};
+function wqDay(n){return new Date(Date.now()-(n||0)*864e5).toLocaleDateString('en-CA')}
+function wqLoad(){if(WQ.busy)return Promise.resolve();WQ.busy=true;WQ.err='';wqPaint();
+ return retailApi('listWalletQuality',{from:WQ.from,to:WQ.to}).then(d=>{WQ.d=d;WQ.loaded=true}).catch(e=>{WQ.err=(e&&e.message)||String(e);if(/طلب غير معروف/.test(WQ.err))WQ.err='الميزة دي محتاجة تحديث السيرفر. كلّم الإدارة.'}).then(()=>{WQ.busy=false;wqPaint()})}
+function wqEnsure(){if(!WQ.from){WQ.from=wqDay(6);WQ.to=wqDay(0)}if(!WQ.loaded&&!WQ.busy&&!WQ.err)wqLoad()}
+function wqPaint(){if(SLV==='vc')vcRender()}
+function wqRows(){const D=WQ.d;return D?(D.rows||[]).filter(r=>!WQ.br||r.branchId===WQ.br):[]}
+function wqIn(k,v){if(!WQ.f)WQ.f={};WQ.f[k]=v;wqCalc()}
+function wqSel(b){WQ.f={b:b};WQ.msg='';wqPaint()}
+function wqDiff(v,w){if(v===''||v==null||w===''||w==null)return '';v=+v;w=+w;if(v<w)return '<span style="color:#B0172A">ناقص '+(w-v)+'</span>';if(v>w)return '<span style="color:#ff7900">زيادة '+(v-w)+'</span>';return '<span style="color:#3DCB7A">تمام</span>'}
+function wqCalc(){const f=WQ.f||{};['c','s','i','k'].forEach(k=>{const e=$('wqD_'+k);if(e)e.innerHTML=wqDiff(f[k],f.w)})}
+function wqCol(v,w){return v<w?'#B0172A':v>w?'#ff7900':'#3DCB7A'}
+async function wqSave(){const D=WQ.d,f=WQ.f||{},msg=$('wqMsg'),say=(t,c)=>{WQ.msg=t;WQ.msgc=c||'';if(msg){msg.textContent=t;msg.className='status '+(c||'');msg.style.display=t?'':'none'}};
+ const nums=['w','c','s','i','k'].map(k=>f[k]);
+ if(nums.some(x=>x===''||x==null||!/^\d{1,4}$/.test(String(x))))return say('اكتب كل الأرقام (أرقام صحيحة من غير علامات)','bad');
+ const [w,c,s,i,k]=nums.map(Number);if(s>c||i>c||k>c)return say('الإمضاءات والبطاقات والعقود الكاملة لازم تكون أقل من أو تساوي عدد العقود الفعلية','bad');
+ const bid=f.b||(D.canFill[0]||{}).branchId;if(!bid)return;
+ const btn=$('wqSaveBtn');if(btn)btn.disabled=true;say('جاري الحفظ...','');
+ try{await retailApi('saveWalletQuality',{branchId:bid,wallets:w,contracts:c,signed:s,idValid:i,complete:k});WQ.msg='تم حفظ فورم اليوم ✔';WQ.msgc='good';WQ.f=null;WQ.loaded=false;WQ.busy=false;await wqLoad()}
+ catch(e){say(e.message||String(e),'bad');if(btn)btn.disabled=false}}
+function wqFormCard(D){const fb=D.canFill||[];if(!fb.length)return '';
+ const sel=(WQ.f&&WQ.f.b)||fb[0].branchId,ex=(D.today_rows||[]).find(r=>r.branchId===sel);
+ if(!WQ.f||WQ.f.b!==sel)WQ.f=ex?{b:sel,w:ex.wallets,c:ex.contracts,s:ex.signed,i:ex.idValid,k:ex.complete}:{b:sel,w:'',c:'',s:'',i:'',k:''};
+ const f=WQ.f,fld=[['w','عدد المحافظ على السيستم','اللي اتعمل النهارده'],['c','عدد العقود الفعلية','الورق اللي في إيدك'],['s','عقود عليها إمضاء العميل',''],['i','بطاقات سارية وسليمة وواضحة',''],['k','عقود كاملة','كل الخانات متملية']];
+ let h='<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 2px">فورم اليوم · '+esc(D.today)+'</h3><div class="muted" style="margin-bottom:12px">بيتملى مرة في اليوم قبل ما العقود تتسلم. تقدر تعدّله في نفس اليوم.'+(ex?' <b style="color:#3DCB7A">اتسجل النهارده، وتقدر تحدّثه.</b>':'')+'</div>';
+ if(fb.length>1)h+='<div class="field"><label>الفرع / الفان</label><select onchange="wqSel(this.value)">'+fb.map(b=>'<option value="'+esc(b.branchId)+'"'+(b.branchId===sel?' selected':'')+'>'+esc(b.branchName)+'</option>').join('')+'</select></div>';
+ else h+='<div class="muted" style="margin-bottom:8px">الفرع: <b>'+esc(fb[0].branchName)+'</b></div>';
+ fld.forEach(x=>{h+='<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px"><div style="flex:1;min-width:0"><div style="font-weight:700">'+x[1]+'</div>'+(x[2]?'<div class="muted" style="font-size:11px">'+x[2]+'</div>':'')+'</div><input type="number" inputmode="numeric" min="0" max="9999" value="'+esc(f[x[0]])+'" oninput="wqIn(\''+x[0]+'\',this.value)" style="width:84px;text-align:center"><span id="wqD_'+x[0]+'" style="min-width:64px;text-align:end;font-size:12px">'+(x[0]==='w'?'':wqDiff(f[x[0]],f.w))+'</span></div>'});
+ h+='<div class="muted" style="font-size:12px;margin-bottom:10px">الفروق بتتحسب من عدد المحافظ على السيستم.</div><button id="wqSaveBtn" class="primary" onclick="wqSave()">'+(ex?'تحديث فورم اليوم':'حفظ فورم اليوم')+'</button><div id="wqMsg" class="status '+esc(WQ.msgc)+'" style="margin-top:10px;'+(WQ.msg?'':'display:none')+'">'+esc(WQ.msg)+'</div></div>';return h}
+function wqApply(){const f=$('wqFrom').value,t=$('wqTo').value;if(!f||!t){WQ.err='اختار التاريخ من وإلى';return wqPaint()}if(f>t){WQ.err='تاريخ البداية بعد النهاية';return wqPaint()}WQ.from=f;WQ.to=t;WQ.br=$('wqBr').value;WQ.err='';WQ.loaded=false;wqLoad()}
+function wqToday(){WQ.from=WQ.to=(WQ.d&&WQ.d.today)||wqDay(0);WQ.err='';WQ.loaded=false;wqLoad()}
+function wqListCard(D){const rows=wqRows();
+ let h='<div class="card"><h3 style="margin:0 0 10px">السجل</h3><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">'
+ +'<div class="field" style="margin:0"><label>من يوم</label><input type="date" id="wqFrom" value="'+esc(WQ.from)+'"></div><div class="field" style="margin:0"><label>إلى يوم</label><input type="date" id="wqTo" value="'+esc(WQ.to)+'"></div>'
+ +'<div class="field" style="margin:0"><label>الفرع</label><select id="wqBr"><option value="">كل الفروع</option>'+(D.branches||[]).map(b=>'<option value="'+esc(b.branchId)+'"'+(b.branchId===WQ.br?' selected':'')+'>'+esc(b.branchName)+'</option>').join('')+'</select></div>'
+ +'<button class="primary" onclick="wqApply()">عرض</button><button class="secondary" onclick="wqToday()">اليوم</button><button class="secondary" style="margin-inline-start:auto" onclick="wqExport(this)">تصدير إكسيل</button></div>';
+ if(!rows.length)return h+'<div class="muted">مفيش فورمات في الفترة دي.</div></div>';
+ h+='<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الفرع</th><th>على السيستم</th><th>عقود فعلية</th><th>إمضاء</th><th>بطاقة سليمة</th><th>عقد كامل</th><th></th></tr></thead><tbody>';
+ rows.forEach(r=>{const c=v=>'<td style="text-align:center;font-weight:700;color:'+wqCol(v,r.wallets)+'">'+v+'</td>';
+  h+='<tr><td>'+esc(r.date.slice(5))+'</td><td>'+esc(r.branchName)+'</td><td style="text-align:center">'+r.wallets+'</td>'+c(r.contracts)+c(r.signed)+c(r.idValid)+c(r.complete)+'<td><button class="secondary" style="padding:4px 10px" onclick="wqPrint(\''+esc(r.wqId)+'\')">طباعة</button></td></tr>'});
+ return h+'</tbody></table></div><div class="muted" style="font-size:11px;margin-top:8px">الأحمر = أقل من المحافظ اللي على السيستم، والأخضر = مطابق.</div></div>'}
+function wqHTML(){wqEnsure();const D=WQ.d;let h='';
+ if(WQ.err)h+='<div class="status bad" style="margin-bottom:10px">'+esc(WQ.err)+'</div>';
+ if(!D)return h+(WQ.busy||!WQ.err?'<div class="card" style="text-align:center;padding:30px"><div class="sd-spin"></div><div class="muted" style="margin-top:10px">جاري التحميل...</div></div>':'<button class="secondary" onclick="WQ.err=\'\';wqLoad()">إعادة المحاولة</button>');
+ return h+wqFormCard(D)+wqListCard(D)}
+function wqPrint(id){const D=WQ.d,r=D&&((D.rows||[]).concat(D.today_rows||[])).find(x=>x.wqId===id);if(!r)return;
+ const row=(l,v,i)=>'<tr'+(i%2?' class="a"':'')+'><td>'+l+'</td><td class="n">'+v+'</td></tr>';
+ const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فورم جودة المحافظ</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#2A0E12;font-size:15px;margin:0}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #A31F2D;padding-bottom:10px;margin-bottom:14px}.hd b{font-size:22px}.br{color:#A31F2D;font-weight:bold}.mt{display:flex;justify-content:space-between;margin-bottom:14px}table{width:100%;border-collapse:collapse;margin-bottom:26px}td{border:1px solid #888;padding:9px 12px}td.n{text-align:center;width:90px;font-weight:bold;font-size:17px}tr.a td{background:#FBF7F2}.sg{display:flex;gap:16px}.bx{flex:1;border:1px solid #888;border-radius:6px;padding:12px;min-height:170px}.bx h4{margin:0 0 30px;font-size:15px}.ln{margin-top:20px}</style></head><body>'
+ +'<div class="hd"><b>فورم جودة المحافظ</b><span class="br">Aptelecom · ابتليكم</span></div>'
+ +'<div class="mt"><span>الفرع: <b>'+esc(r.branchName)+'</b></span><span>التاريخ: <b>'+esc(r.date)+'</b></span></div>'
+ +'<table>'+row('عدد المحافظ على السيستم',r.wallets,0)+row('عدد العقود الفعلية',r.contracts,1)+row('عقود عليها إمضاء العميل',r.signed,0)+row('بطاقات سارية وسليمة وواضحة',r.idValid,1)+row('عقود كاملة',r.complete,0)+'</table>'
+ +'<div class="sg"><div class="bx"><h4>مسؤول الفرع (سلّم)</h4><div>الاسم: '+esc(r.filledByName||r.branchManager)+'</div><div class="ln">الإمضاء: ______________</div></div>'
+ +'<div class="bx"><h4>مسؤول التسليم (استلم)</h4><div>الاسم: ______________</div><div class="ln">الإمضاء: ______________</div><div class="ln">التاريخ والوقت: ______________</div></div></div></body></html>';
+ const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);
+ const d=fr.contentWindow.document;d.open();d.write(html);d.close();
+ setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(_){}setTimeout(()=>{try{fr.remove()}catch(_){}},4000)},300)}
+async function wqExport(btn){const rows=wqRows();if(!rows.length){WQ.err='مفيش بيانات تتصدّر في الفترة دي';return wqPaint()}
+ const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز...';
+ try{await loadExcelJS();const wb=new ExcelJS.Workbook();wb.creator='Aptelecom Retail';const ws=wb.addWorksheet('جودة المحافظ',{views:[{rightToLeft:true,state:'frozen',ySplit:1}]});
+  const H=['التاريخ','الفرع','مسؤول الفرع','المحافظ على السيستم','العقود الفعلية','عقود بإمضاء','بطاقات سليمة','عقود كاملة','فرق العقود عن السيستم'];
+  ws.addRow(H);ws.columns=[{width:13},{width:26},{width:28},{width:16},{width:14},{width:13},{width:13},{width:13},{width:18}];
+  const hr=ws.getRow(1);hr.height=26;hr.eachCell(c=>{c.font={name:'Arial',bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFA31F2D'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
+  rows.forEach(r=>{const x=ws.addRow([r.date,r.branchName,r.filledByName||r.branchManager,r.wallets,r.contracts,r.signed,r.idValid,r.complete,r.contracts-r.wallets]);
+   x.eachCell((c,i)=>{c.font={name:'Arial',size:10};c.alignment={horizontal:i<=3?'right':'center',vertical:'middle'};c.border={top:{style:'thin',color:{argb:'FFDDDDDD'}},bottom:{style:'thin',color:{argb:'FFDDDDDD'}},left:{style:'thin',color:{argb:'FFDDDDDD'}},right:{style:'thin',color:{argb:'FFDDDDDD'}}}});
+   [5,6,7,8].forEach(i=>{const c=x.getCell(i),v=c.value;c.font={name:'Arial',size:10,bold:true,color:{argb:v<r.wallets?'FFB0172A':v>r.wallets?'FFFF7900':'FF1E9E55'}}});
+   const dc=x.getCell(9);dc.font={name:'Arial',size:10,bold:true,color:{argb:dc.value<0?'FFB0172A':dc.value>0?'FFFF7900':'FF1E9E55'}}});
+  ws.autoFilter={from:{row:1,column:1},to:{row:1,column:H.length}};
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download='Aptelecom-Wallet-Quality-'+WQ.from+'_to_'+WQ.to+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+ catch(e){WQ.err=(e&&e.message)||String(e);wqPaint()}finally{btn.disabled=false;btn.textContent=old}}
 function vcShops(){return VC.shops.filter(s=>VCS.type==='ALL'||s.t===VCS.type)}
 function vcKpi(l,a,t,p,pj){return '<div class="pl-k"><div class="muted" style="font-size:11px">'+l+'</div><div class="pl-v" style="color:'+vcCol(p)+'">'+vcPt(p)+'</div><div class="muted" dir="ltr" style="font-size:11px;text-align:right">'+vcN(a)+' / '+vcN(t)+'</div><div style="font-size:11px;margin-top:2px">توقع آخر الشهر <b dir="ltr" style="color:'+vcCol(pj)+'">'+vcPt(pj)+'</b></div></div>'}
 function vcOverview(){const sh=vcShops(),chip=(on,l,fn)=>'<button class="sd-chip'+(on?' on':'')+'" onclick="'+fn+'">'+l+'</button>';
