@@ -843,7 +843,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261227-1550';
+const BUILD='20261227-1620';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1076,7 +1076,7 @@ async function lsSave(){if(LSD.busy)return;const b=LSD.d.canFill.find(x=>x.branc
  const show=(t,c)=>{LSD.msg=t;LSD.msgc=c;const m=$('lsMsg');if(m){m.textContent=t;m.className='status '+(c||'');m.style.display=''}};
  if(bad.length){show('اكتب أرقام صحيحة في كل الخانات (صفر لو مفيش)','bad');return}
  LSD.busy=true;if(btn){btn.disabled=true;btn.textContent='جاري الحفظ...'}
- try{const r=await retailApi('saveLiveSales',p);LSD.busy=false;LSD.loc=null;LSD.locMsg='';LSD.msg=r.late?'اتحفظت الفترة (متأخر) ✔':'اتحفظت الفترة ✔';LSD.msgc='good';LSD.ld=false;await lsLoad(true);const f=$('lsFields');if(f)f.innerHTML=lsFieldsHTML()}
+ try{const r=await retailApi('saveLiveSales',p);LSD.busy=false;LSD.loc=null;LSD.locMsg='';LSD.msg=r.demo?'وضع تجربة — مفيش حاجة اتحفظت':r.late?'اتحفظت الفترة (متأخر) ✔':'اتحفظت الفترة ✔';LSD.msgc='good';LSD.ld=false;await lsLoad(true);const f=$('lsFields');if(f)f.innerHTML=lsFieldsHTML()}
  catch(e){LSD.busy=false;show('تعذر الحفظ: '+(e.message||e),'bad');if(btn){btn.disabled=false;btn.textContent='حفظ الفترة'}}}
 function lsTblHTML(){const d=LSD.d,all=d.branches;if(!all.length)return '<div class="card"><p class="muted">مفيش فروع مربوطة بحسابك.</p></div>';
  const types=['ALL'].concat(['OB','EXP','FR','VC','OTHER'].filter(t=>all.some(b=>lsType(b)===t))),ams=[...new Set(all.map(b=>b.amName||'—'))].sort((a,b)=>a.localeCompare(b,'ar'));
