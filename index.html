@@ -843,7 +843,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261228-1305';
+const BUILD='20261228-1315';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -1333,7 +1333,7 @@ function kpDraw(){const R=$('kpIn');if(!R||!SD||SD.empty)return;const B=kpBuild(
  R.innerHTML=h;if(LANG==='en')trTree(R)}
 /* ===== Performance vs Win & Lose (أدمن بس): الصرف المستحق لكل فرع حسب نسبة الـ KPI ونوعه ===== */
 const WL_AMT={OB:10560,EXP:13640,FR:20240},WL_TN={OB:'OB',EXP:'Express',FR:'Franchise'};
-let WLS={all:false,t:'ALL',s:'k'};
+let WLS={all:true,t:'ALL',s:'k'};
 function wlCmp(a,b){if(WLS.s==='m')return (b.pay||0)-(a.pay||0)||a.n.localeCompare(b.n);if(a.sc==null&&b.sc==null)return a.n.localeCompare(b.n);if(a.sc==null)return 1;if(b.sc==null)return -1;return b.sc-a.sc}
 function wlSort_(s){WLS.s=s;const R=$('wlIn');if(R)R.innerHTML=wlHTML()}
 function wlType(n){n=String(n||'').trim();return /^OB(?![A-Za-z])/i.test(n)?'OB':/^EXP(?![A-Za-z])/i.test(n)?'EXP':/^Fr(?![A-Za-z])/i.test(n)?'FR':''}
