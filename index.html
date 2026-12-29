@@ -844,7 +844,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261229-1540';
+const BUILD='20261229-1600';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -910,13 +910,13 @@ function homeTop10(){const el=document.getElementById('homeTop10');if(!el||!SD||
  const card=(list,title,sub,isLow,useA)=>'<div class="card" style="margin:0;padding:14px"><b>'+title+'</b><div class="muted" style="font-size:11px;margin:2px 0 6px">'+sub+'</div>'+list.map((r,i)=>{const p=Math.round(r.p),bg=isLow?'#fdecec':(i<3?med[i]:'#f1f2f5'),fg=isLow?'#B0172A':(i<3?'#fff':'#555');
   return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:'+(i?'1px solid #eee':'0')+'"><div style="width:24px;height:24px;border-radius:50%;background:'+bg+';color:'+fg+';display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">'+(i+1)+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:6px"><b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.n)+'</b><b style="color:'+sdC(r.p)+';font-size:14px">'+p+'%</b></div><div class="muted" style="font-size:10.5px;margin:1px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.am||'')+' · '+(useA?'':L('التوقع','Proj.')+' '+sdN(Math.round(r.P))+' · ')+L('الفعلي','Actual')+' '+sdN(r.A)+' · '+L('التارجت','Target')+' '+sdN(r.T)+'</div><div style="height:5px;background:#eceef2;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.max(2,Math.min(100,Math.round(r.p)))+'%;background:'+sdC(r.p)+'"></i></div></div>'+''+'</div>'}).join('')+'</div>';
  el.setAttribute('data-notr','1');
- el.innerHTML='<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+tick(L('الترتيب حسب نسبة التوقع من التارجت (Projection %) — الفعلي حتى يوم '+nD,'Ranked by projection % of target — actual up to day '+nD))+'<a class="sd-chip" style="text-decoration:none" onclick="document.querySelector(\'[data-tab=sales]\').click()">'+L('كل التفاصيل ‹','All details ›')+'</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">'
-  +card(top,'🏆 '+L('أعلى 10 فروع — GA','Top 10 branches — GA'),L('أعلى نسبة توقع من التارجت','Highest projection vs target'),false)
-  +card(low,'⚠️ '+L('أقل 10 فروع — GA','Bottom 10 branches — GA'),L('أقل نسبة توقع من التارجت — محتاجة متابعة','Lowest projection vs target — need follow-up'),true)+'</div>'
-  +'<div style="margin:18px 0 8px;display:flex">'+tick(L('الترتيب حسب نسبة الفعلي من التارجت (Actual %) — حتى يوم '+nD,'Ranked by actual % of target — up to day '+nD))+'</div>'
-  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">'
+ el.innerHTML='<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+tick(L('الترتيب حسب نسبة الفعلي من التارجت (Actual %) — حتى يوم '+nD,'Ranked by actual % of target — up to day '+nD))+'<a class="sd-chip" style="text-decoration:none" onclick="document.querySelector(\'[data-tab=sales]\').click()">'+L('كل التفاصيل ‹','All details ›')+'</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">'
   +card(topA,'🏆 '+L('أعلى 10 فروع — GA (الفعلي)','Top 10 branches — GA (Actual)'),L('أعلى نسبة فعلي من التارجت','Highest actual vs target'),false,true)
-  +card(lowA,'⚠️ '+L('أقل 10 فروع — GA (الفعلي)','Bottom 10 branches — GA (Actual)'),L('أقل نسبة فعلي من التارجت — محتاجة متابعة','Lowest actual vs target — need follow-up'),true,true)+'</div></div>'}
+  +card(lowA,'⚠️ '+L('أقل 10 فروع — GA (الفعلي)','Bottom 10 branches — GA (Actual)'),L('أقل نسبة فعلي من التارجت — محتاجة متابعة','Lowest actual vs target — need follow-up'),true,true)+'</div>'
+  +'<div style="margin:18px 0 8px;display:flex">'+tick(L('الترتيب حسب نسبة التوقع من التارجت (Projection %) — الفعلي حتى يوم '+nD,'Ranked by projection % of target — actual up to day '+nD))+'</div>'
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">'
+  +card(top,'🏆 '+L('أعلى 10 فروع — GA','Top 10 branches — GA'),L('أعلى نسبة توقع من التارجت','Highest projection vs target'),false)
+  +card(low,'⚠️ '+L('أقل 10 فروع — GA','Bottom 10 branches — GA'),L('أقل نسبة توقع من التارجت — محتاجة متابعة','Lowest projection vs target — need follow-up'),true)+'</div></div>'}
 function sdSet(o){Object.assign(SDS,o);sdRender()}
 const SD_DEFK=[['ga','الخطوط الجديدة (GA)','sales'],['pp','خطوط الفاتورة (Postpaid)','sales'],['ct','خطوط الكنترول (Control)','sales']];
 function sdV(s){const o={},x=s[14]||{},ks=SD.kpis&&SD.kpis.length?SD.kpis:SD_DEFK;ks.forEach(k=>{const v=x[k[0]];o[k[0]]=v?[v[0],v[1],v[2]==null?null:v[2]]:[null,null,null]});if(!s[14]){o.ga=[s[4],s[5],s[6]];o.pp=[s[7],s[8],null];o.ct=[s[9],s[10],null]}return o}
