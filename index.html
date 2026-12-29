@@ -844,7 +844,7 @@ window.addEventListener('load',()=>{applyLang();document.querySelectorAll('.them
 
 
 /* ===== إشعار التحديث (كود جديد أو داتا جديدة) ===== */
-const BUILD='20261228-1710';
+const BUILD='20261229-1540';
 let UP={dv:null,t:0,mt:0};window.addEventListener('resize',()=>{try{upLay()}catch(_){}});
 const upL=(a,e)=>isEnLang()?e:a;
 function upLay(){const c=document.getElementById('upBar');if(!c)return;const nb=document.getElementById('newsBar'),t=document.querySelector('.tabs'),fx=t&&getComputedStyle(t).position==='fixed',th=fx?t.offsetHeight:0,nh=nb?34:0,en=isEnLang();c.style.bottom=(th+nh+14)+'px';c.style.left=en?'auto':'14px';c.style.right=en?'14px':'auto';const m=c.querySelector('.up-msg');if(m){m.style.left=en?'auto':'68px';m.style.right=en?'68px':'auto'}}
@@ -930,11 +930,11 @@ function sdRender(){const R=$('sdRoot');if(!SD)return;
  const shops=sdShops(),regions=['ALL'].concat([...new Set(SD.shops.map(s=>s[2]))]),chip=(on,label,fn)=>'<button class="sd-chip'+(on?' on':'')+'" onclick="'+fn+'">'+esc(label)+'</button>';
  const upBtn=(SD.isAdmin&&ME&&isUp())?'<button class="sd-chip" style="border-color:#ff7900;color:#c2410c;font-weight:800" onclick="sdSet({upOpen:!SDS.upOpen})">⬆ رفع ملف</button>':'',bkBtn=vcAllowed()?'<button class="secondary" style="padding:6px 12px" onclick="slGo(\'\')">← المبيعات</button>':'';
  let h='<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div class="row" style="gap:10px;align-items:center">'+bkBtn+'<div><h2 style="margin:0">Sales Dashboard</h2><div class="muted">'+(SD.month||'')+' · حتى يوم '+(SD.asOf||'—')+(SD.uploadedAt?' · آخر رفع: '+new Date(SD.uploadedAt).toLocaleString('en-GB'):'')+'</div></div></div>'+upBtn+'</div>';
- h+='<div class="sd-tabs">'+['overview','kpi','compare','plan','shop','act'].concat(ocAllowed()?['oc']:[]).concat(SD.isAdmin?['wl']:[]).map(t=>'<button class="sd-tab'+(t==='kpi'?' kpi':'')+(SDS.tab===t?' on':'')+'" onclick="sdSet({tab:\''+t+'\'})">'+(t==='overview'?'نظرة عامة':t==='kpi'?'KPI':t==='compare'?'مقارنة':t==='plan'?'خطة العمل':t==='shop'?'ملخص الفرع':t==='oc'?'Orange Cash':t==='wl'?'Performance vs Win & Lose':'Activation')+'</button>').join('')+'</div>';
+ h+='<div class="sd-tabs">'+['overview','kpi','compare','plan','shop','act'].concat(ocAllowed()?['oc']:[]).concat(wlAllowed()?['wl']:[]).map(t=>'<button class="sd-tab'+(t==='kpi'?' kpi':'')+(SDS.tab===t?' on':'')+'" onclick="sdSet({tab:\''+t+'\'})">'+(t==='overview'?'نظرة عامة':t==='kpi'?'KPI':t==='compare'?'مقارنة':t==='plan'?'خطة العمل':t==='shop'?'ملخص الفرع':t==='oc'?'Orange Cash':t==='wl'?'Performance vs Win & Lose':'Activation')+'</button>').join('')+'</div>';
  if(SDS.tab==='plan'){R.innerHTML=h+'</div>'+plHTML();if(LANG==='en')trTree(R);return}
  if(SDS.tab==='shop'){R.innerHTML=h+'</div>'+ssBuild();if(LANG==='en')trTree(R);return}
  if(SDS.tab==='kpi'){R.innerHTML=h+'</div><div id="kpIn" style="margin-top:12px"></div>';kpLoad();kpDraw();return}
- if(SDS.tab==='wl'&&SD.isAdmin){R.innerHTML=h+'</div><div id="wlIn" style="margin-top:12px">'+wlHTML()+'</div>';if(LANG==='en')trTree(R);return}
+ if(SDS.tab==='wl'&&wlAllowed()){R.innerHTML=h+'</div><div id="wlIn" style="margin-top:12px">'+wlHTML()+'</div>';if(LANG==='en')trTree(R);return}
  if(SDS.tab==='oc'&&ocAllowed()){R.innerHTML=h+'</div><div id="ocIn" style="margin-top:12px"></div>';if(!OC&&!OCT)ocLoad();ocRender();return}
  if(SDS.tab==='act'){if(!ACTTRIED)loadActDash();R.innerHTML=h+'</div>'+acHTML();if(LANG==='en')trTree(R);return}
  const grps=SD_GROUPS.filter(g=>SD.kpis.some(k=>k[2]===g[0])),gks=SD.kpis.filter(k=>k[2]===SDS.group);
@@ -1338,12 +1338,14 @@ let WLS={all:true,t:'ALL',s:'k'};
 function wlCmp(a,b){if(WLS.s==='m')return (b.pay||0)-(a.pay||0)||a.n.localeCompare(b.n);if(a.sc==null&&b.sc==null)return a.n.localeCompare(b.n);if(a.sc==null)return 1;if(b.sc==null)return -1;return b.sc-a.sc}
 function wlSort_(s){WLS.s=s;const R=$('wlIn');if(R)R.innerHTML=wlHTML()}
 function wlType(n){n=String(n||'').trim();return /^OB(?![A-Za-z])/i.test(n)?'OB':/^EXP(?![A-Za-z])/i.test(n)?'EXP':/^Fr(?![A-Za-z])/i.test(n)?'FR':''}
-function wlCalc(){const rows=[];kpBuild().shops.forEach(s=>{const t=wlType(s.n);if(!t||(WLS.t!=='ALL'&&WLS.t!==t))return;const sc=s.c.score,amt=WL_AMT[t];
+function wlAllowed(){return !!(SD&&(SD.isAdmin||(SD.me&&SD.me.kind==='am')))}
+function wlMine(n){if(SD.isAdmin)return true;const m=(SD.me&&SD.me.mine)||[];return m.indexOf(n)>=0}
+function wlCalc(){const rows=[];kpBuild().shops.forEach(s=>{const t=wlType(s.n);if(!t||(WLS.t!=='ALL'&&WLS.t!==t)||!wlMine(s.n))return;const sc=s.c.score,amt=WL_AMT[t];
  if(sc==null){rows.push({n:s.n,am:s.am,t,amt,sc:null,pay:null,lost:null,extra:null});return}
  const pay=sc<KP_GATE?0:amt*sc/100;rows.push({n:s.n,am:s.am,t,amt,sc,pay,lost:Math.max(0,amt-pay),extra:Math.max(0,pay-amt)})});return rows}
 const wlF=x=>x==null?'—':Math.round(x).toLocaleString('en-US');
 function wlTbl(list,lastKey,lastLbl,lastCol){return '<div class="tablewrap"><table><thead><tr><th>#</th><th>الفرع</th><th>النوع</th><th>KPI</th><th>كسب</th><th>'+lastLbl+'</th></tr></thead><tbody>'+list.map((r,i)=>'<tr><td>'+(i+1)+'</td><td style="font-weight:800">'+esc(r.n)+'</td><td>'+WL_TN[r.t]+'</td><td dir="ltr" style="font-weight:800;color:'+plCol(r.sc)+'">'+kpP(r.sc)+'%</td><td dir="ltr" style="font-weight:800">'+wlF(r.pay)+'</td><td dir="ltr" style="font-weight:800;color:'+lastCol+'">'+(r[lastKey]>0?(lastKey==='extra'?'+':'')+wlF(r[lastKey]):'—')+'</td></tr>').join('')+'</tbody></table></div>'}
-function wlHTML(){if(!SD||!SD.isAdmin)return '';const all=wlCalc(),rows=all.filter(r=>r.sc!=null),nd=all.length-rows.length;
+function wlHTML(){if(!wlAllowed())return '';const all=wlCalc(),rows=all.filter(r=>r.sc!=null),nd=all.length-rows.length;
  const sum=k=>rows.reduce((x,r)=>x+(r[k]||0),0),gain=rows.filter(r=>r.pay>0).sort((a,b)=>WLS.s==='m'?b.pay-a.pay:b.sc-a.sc).slice(0,5),lose=rows.filter(r=>r.lost>0).sort((a,b)=>WLS.s==='m'?b.lost-a.lost:a.sc-b.sc).slice(0,5);
  const mc=(l,v,c)=>'<div class="pl-k"><div class="muted" style="font-size:12px">'+l+'</div><div class="pl-v" dir="ltr" style="color:'+c+'">'+wlF(v)+'</div></div>';
  let h='<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">Performance vs Win &amp; Lose</h3><div class="muted" style="font-size:12px">'+esc(SD.month||'')+' · '+rows.length+' فرع (OB / Express / Franchise) · الصرف = المبلغ × KPI، صفر تحت '+KP_GATE+'%، ومن غير سقف فوق 100%</div></div><div class="row" style="gap:6px"><button class="secondary" style="padding:6px 12px" onclick="wlSet(!WLS.all)">'+(WLS.all?'إخفاء كل الفروع':'عرض كل الفروع')+'</button><button class="primary" style="padding:6px 12px" onclick="wlExport(this)">تصدير إكسل</button></div></div>'
@@ -1383,7 +1385,7 @@ function kpFilter(){const lvl=KPS.lvl,q=(KPS.q||'').toLowerCase();let l=KPL[lvl]
 /* ===== Orange Cash (ملف Orange Cash Dashboard) ===== */
 const OC_IDS=['ceo','salah','dev','dr-tarek'];
 let OC=null,OCT=false,OCERR='',OCS={scope:'ap',tab:'ov',shop:0,rg:'ALL',q:'',zero:false};
-function ocAllowed(){return !!(ME&&OC_IDS.indexOf(String(ME.employeeId||'').trim().toLowerCase())>=0)}
+function ocAllowed(){return !!(ME&&(OC_IDS.indexOf(String(ME.employeeId||'').trim().toLowerCase())>=0||/area manager/i.test(ME.role||'')))}
 function ocM(x){if(x==null||!isFinite(x))return '—';const a=Math.abs(x);return a>=1e6?(x/1e6).toFixed(2)+'M':a>=1e4?(x/1e3).toFixed(1)+'K':Math.round(x).toLocaleString('en-US')}
 function ocDim(){return (OC&&OC.dim)||31}
 function ocBuild(g){
